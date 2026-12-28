@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#11110f">
+  <title>牛牛的自我救赎 · 忏悔录</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="is-booting">
+  <div class="page-grain" aria-hidden="true"></div>
+  <div class="pat-aura" aria-hidden="true">
+    <i></i><i></i><i></i><i></i><i></i><i></i>
+  </div>
+  <div class="page-transition" id="pageTransition" aria-hidden="true">
+    <div class="page-leaf"></div>
+  </div>
+
+  <main class="app-shell" id="app">
+    <header class="topbar">
+      <div class="brand-lockup">
+        <div class="brand-seal" aria-hidden="true">赎</div>
+        <div class="brand-copy">
+          <span>XrayPapaGame</span>
+          <strong>牛牛的自我救赎 <i>忏悔录</i></strong>
+        </div>
+      </div>
+      <button class="channel-chip" id="channelBtn" type="button" aria-label="打开 XrayPapaGame Bot">
+        <span class="channel-dot"></span>
+        <span>
+          <small>Telegram 游戏入口</small>
+          <b>@XrayPapaGame_bot</b>
+        </span>
+      </button>
+    </header>
+
+    <section class="identity-strip" id="identityStrip" aria-label="玩家身份">
+      <div class="identity-main">
+        <span class="pat-star" id="patStar" aria-hidden="true">✪</span>
+        <div>
+          <b id="profileXpid">XP-未同步</b>
+          <small id="playerName">Telegram 玩家</small>
+        </div>
+      </div>
+      <div class="identity-cell">
+        <small>等级</small>
+        <b id="profileLevel">LV --</b>
+      </div>
+      <div class="identity-cell">
+        <small>身份</small>
+        <b id="profilePat">普通玩家</b>
+      </div>
+    </section>
+
+    <section class="screen consent-screen" id="consentScreen">
+      <div class="confession-cover">
+        <div class="cover-ribbon">高阶版 · 49 格</div>
+        <span class="cover-brand">XrayPapaGame</span>
+        <h1><span>牛牛的</span><strong>自我救赎</strong></h1>
+        <div class="cover-subtitle"><i></i><b>忏 悔 录</b><i></i></div>
+        <p>从四十九个格子中抽取任务。完成或按规则跳过，直到主、副两条对角线全部完成，才能在本局完成自我救赎。</p>
+        <div class="cover-author">
+          <span>作者</span><b>XrayPapa</b><span>· Telegram</span><b>@XrayPapaGame_bot</b>
+        </div>
+      </div>
+
+      <div class="protocol-card">
+        <div class="protocol-title">
+          <span>进入前确认</span>
+          <small>请逐条阅读</small>
+        </div>
+        <label class="protocol-row">
+          <input type="checkbox" id="adultCheck">
+          <span class="custom-check" aria-hidden="true"></span>
+          <span><b>我已年满 18 周岁</b><small>本游戏只面向成年人</small></span>
+        </label>
+        <label class="protocol-row">
+          <input type="checkbox" id="consentCheck">
+          <span class="custom-check" aria-hidden="true"></span>
+          <span><b>本次体验完全出于自愿</b><small>任何不适都可以立即暂停或终止</small></span>
+        </label>
+        <label class="protocol-row">
+          <input type="checkbox" id="privacyCheck">
+          <span class="custom-check" aria-hidden="true"></span>
+          <span><b>我理解应用不会上传照片或视频</b><small>拍摄任务仅由玩家在线下自行完成</small></span>
+        </label>
+      </div>
+
+      <div class="safety-note">
+        <span class="safety-icon">停</span>
+        <p><b>安全词“停”永远有效。</b> 任何时候都可以暂停、跳过或退出；游戏不会把结果变成现实惩罚。</p>
+      </div>
+
+      <button class="btn btn-primary btn-large" id="enterBtn" type="button" disabled>
+        <span>翻开忏悔录</span>
+        <i aria-hidden="true">→</i>
+      </button>
+      <p class="microcopy">只记录本局进度；照片、视频不会上传到应用。</p>
+    </section>
+
+    <section class="screen home-screen" id="homeScreen" hidden>
+      <div class="folder-cover">
+        <div class="folder-tab">高阶版 · 49 格</div>
+        <div class="folder-stamp">悔</div>
+        <p class="eyebrow">我的忏悔录</p>
+        <h2 id="homeTitle">尚未开始</h2>
+        <p id="homeDescription" class="folder-description">
+          每条对角线有七个格子。普通任务、特殊格和跳过都会留下记录；两条对角线全部完成，本局才完成自我救赎。
+        </p>
+
+        <div class="home-metrics">
+          <div><span>已完成</span><b id="homeResolved">0 / 49</b></div>
+          <div><span>主对角线</span><b id="homeMain">0 / 7</b></div>
+          <div><span>副对角线</span><b id="homeAnti">0 / 7</b></div>
+        </div>
+
+        <div class="line-preview">
+          <div class="line-track"><i id="homeMainBar"></i></div>
+          <div class="line-track"><i id="homeAntiBar"></i></div>
+          <span>两条对角线全部完成，才算自我救赎</span>
+        </div>
+      </div>
+
+      <div class="home-actions">
+        <button class="btn btn-primary btn-large" id="startBtn" type="button">
+          <span id="startBtnText">开始本局忏悔录</span>
+          <i aria-hidden="true">→</i>
+        </button>
+        <button class="btn btn-ghost" id="rulesBtn" type="button">查看规则与格子类型</button>
+        <button class="btn btn-quiet" id="resetBtn" type="button">清空本机与 CloudStorage 进度</button>
+      </div>
+    </section>
+
+    <section class="screen game-screen" id="gameScreen" hidden>
+      <div class="game-hud">
+        <div class="hud-block">
+          <span>已完成</span>
+          <b><i id="hudResolved">0</i><small>/49</small></b>
+        </div>
+        <div class="hud-block line">
+          <span>救赎对角线</span>
+          <b id="hudLines">0 / 2</b>
+        </div>
+        <div class="hud-block">
+          <span>特别许可</span>
+          <b><i id="hudPermits">3</i><small>张</small></b>
+        </div>
+      </div>
+
+      <div class="board-card">
+        <div class="board-heading">
+          <div>
+            <small>忏悔录 · 七乘七</small>
+            <strong>四十九格</strong>
+          </div>
+          <div class="board-legend">
+            <span><i class="legend-dot done"></i>赎</span>
+            <span><i class="legend-dot skip"></i>悔</span>
+            <span><i class="legend-dot event"></i>异</span>
+          </div>
+        </div>
+
+        <div class="board-wrap" id="boardWrap">
+          <svg class="line-layer" viewBox="0 0 700 700" aria-hidden="true">
+            <line id="mainLine" x1="50" y1="50" x2="650" y2="650"></line>
+            <line id="antiLine" x1="650" y1="50" x2="50" y2="650"></line>
+          </svg>
+          <div class="board" id="boardGrid" role="grid" aria-label="49格忏悔录棋盘"></div>
+        </div>
+      </div>
+
+      <div class="game-controls">
+        <button class="btn btn-primary btn-draw" id="drawBtn" type="button">
+          <span class="draw-icon" aria-hidden="true">✦</span>
+          <span>
+            <b>抽取下一格</b>
+            <small id="drawHint">从未处理的格子中随机选择</small>
+          </span>
+        </button>
+        <button class="icon-btn" id="gameMenuBtn" type="button" aria-label="打开设置菜单">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <div class="sheet-layer" id="sheetLayer" hidden>
+    <button class="sheet-backdrop" id="sheetBackdrop" type="button" aria-label="关闭弹层"></button>
+    <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet-grab" aria-hidden="true"></div>
+      <header class="sheet-header">
+        <div>
+          <small id="sheetKicker">忏悔录</small>
+          <h2 id="sheetTitle">任务</h2>
+        </div>
+        <button class="sheet-close" id="sheetClose" type="button" aria-label="关闭">×</button>
+      </header>
+      <div class="sheet-body" id="sheetBody"></div>
+    </section>
+  </div>
+
+  <div class="modal-layer" id="modalLayer" hidden>
+    <section class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="confirm-mark" id="modalMark">!</div>
+      <small id="modalKicker">确认</small>
+      <h2 id="modalTitle">操作确认</h2>
+      <p id="modalText"></p>
+      <div class="confirm-actions">
+        <button class="btn btn-ghost" id="modalCancel" type="button">取消</button>
+        <button class="btn btn-primary" id="modalConfirm" type="button">确定</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="tasks.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
