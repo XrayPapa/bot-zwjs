@@ -110,6 +110,7 @@
     pat: false,
     name: null,
   };
+  let profileError = "missing";
   let timer = null;
   let beatHandle = null;
   let executionSnapshot = null;
@@ -122,6 +123,9 @@
 
   const $ = (id) => document.getElementById(id);
   const ui = {
+    auth: $("authScreen"),
+    authReason: $("authReason"),
+    authBotBtn: $("authBotBtn"),
     consent: $("consentScreen"),
     home: $("homeScreen"),
     game: $("gameScreen"),
@@ -258,7 +262,7 @@
   async function resolvePlayerProfile() {
     const fallbackName =
       (telegramUser && (telegramUser.first_name || telegramUser.username)) ||
-      (inTelegram ? `用户 ${telegramUser.id}` : "本机预览");
+      (inTelegram && telegramUser ? `用户 ${telegramUser.id}` : "未授权访客");
     playerProfile = {
       verified: false,
       uid: telegramUser ? telegramUser.id : null,
@@ -267,34 +271,18 @@
       pat: false,
       name: fallbackName,
     };
-
-    if (!inTelegram) {
-      const demo = new URLSearchParams(window.location.search).get("demo");
-      if (demo === "pat") {
-        playerProfile = {
-          verified: true,
-          uid: 6482730864,
-          xpid: "0000",
-          lv: 3,
-          pat: true,
-          name: "XrayPapa",
-        };
-      } else if (demo === "normal") {
-        playerProfile = {
-          verified: true,
-          uid: 1000123,
-          xpid: "0123",
-          lv: 2,
-          pat: false,
-          name: "黄昏",
-        };
-      }
+    const ticket = new URLSearchParams(window.location.search).get("ticket");
+    if (!ticket) {
+      profileError = "missing";
       return;
     }
-
-    const ticket = new URLSearchParams(window.location.search).get("ticket");
     const verified = await verifyProfileTicket(ticket);
-    if (verified) playerProfile = verified;
+    if (verified) {
+      playerProfile = verified;
+      profileError = null;
+    } else {
+      profileError = "invalid";
+    }
   }
 
   function renderProfile() {
@@ -385,6 +373,7 @@
 
   function showScreen(name) {
     const screens = {
+      auth: ui.auth,
       consent: ui.consent,
       home: ui.home,
       game: ui.game,
@@ -1918,6 +1907,14 @@
     });
   }
 
+  function openChannel() {
+    if (inTelegram && tg && tg.openTelegramLink) {
+      tg.openTelegramLink(CHANNEL_URL);
+    } else {
+      window.location.href = CHANNEL_URL;
+    }
+  }
+
   function bindEvents() {
     const checks = [ui.adultCheck, ui.consentCheck, ui.privacyCheck];
     const syncConsent = () => {
@@ -1936,13 +1933,8 @@
     ui.resetBtn.addEventListener("click", resetEverything);
     ui.drawBtn.addEventListener("click", drawNextCell);
     ui.gameMenuBtn.addEventListener("click", openGameMenu);
-    ui.channelBtn.addEventListener("click", () => {
-      if (inTelegram && tg.openTelegramLink) {
-        tg.openTelegramLink(CHANNEL_URL);
-      } else {
-        window.location.href = CHANNEL_URL;
-      }
-    });
+    ui.channelBtn.addEventListener("click", openChannel);
+    ui.authBotBtn.addEventListener("click", openChannel);
 
     ui.sheetBackdrop.addEventListener("click", () => closeSheet({ fromBackdrop: true }));
     ui.sheetClose.addEventListener("click", () => closeSheet());
@@ -1991,12 +1983,29 @@
     });
   }
 
+  function showInitialGate() {
+    const authorized = playerProfile.verified;
+    document.body.classList.toggle("is-authorized", authorized);
+    ui.auth.hidden = authorized;
+    ui.consent.hidden = !authorized;
+    ui.home.hidden = true;
+    ui.game.hidden = true;
+    if (!authorized) {
+      ui.authReason.textContent =
+        profileError === "missing"
+          ? "当前页面没有收到 Bot 签发的玩家授权。请返回 @XrayPapaGame_bot，从「游戏列表」中的专属按钮重新进入。"
+          : "Bot 授权票据无效、已经过期，或不属于当前 Telegram 账号。请重新从 Bot 的专属入口进入。";
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
+  }
+
   async function init() {
     initializeTelegram();
     await loadState();
     await resolvePlayerProfile();
     bindEvents();
     renderAll();
+    showInitialGate();
     document.body.classList.remove("is-booting");
   }
 
@@ -2004,6 +2013,7 @@
     console.error("Game initialization failed:", error);
     bindEvents();
     renderAll();
+    showInitialGate();
     document.body.classList.remove("is-booting");
   });
 })();

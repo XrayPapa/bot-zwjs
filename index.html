@@ -53,6 +53,25 @@
       </div>
     </section>
 
+    <section class="screen auth-screen" id="authScreen" hidden>
+      <div class="auth-seal" aria-hidden="true"><span>封</span></div>
+      <p class="eyebrow">授权检查</p>
+      <h1>这份忏悔录<br>尚未解锁</h1>
+      <p class="auth-reason" id="authReason">
+        当前页面没有收到 Bot 签发的玩家授权。请从 XrayPapaGame_bot 的游戏入口重新进入。
+      </p>
+      <div class="auth-steps">
+        <div><b>01</b><span>返回 <strong>@XrayPapaGame_bot</strong></span></div>
+        <div><b>02</b><span>打开「游戏列表」</span></div>
+        <div><b>03</b><span>点击「牛牛的自我救赎」专属入口</span></div>
+      </div>
+      <button class="btn btn-primary btn-large" id="authBotBtn" type="button">
+        <span>前往 XrayPapaGame_bot</span>
+        <i aria-hidden="true">→</i>
+      </button>
+      <p class="microcopy">BotFather 的 Open App 入口没有玩家动态票据，会被此门禁拦截。</p>
+    </section>
+
     <section class="screen consent-screen" id="consentScreen">
       <div class="confession-cover">
         <div class="cover-ribbon">高阶版 · 49 格</div>
