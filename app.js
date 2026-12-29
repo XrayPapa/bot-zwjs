@@ -217,7 +217,7 @@
     try {
       const [payloadPart, signaturePart] = String(ticket || "").split(".");
       if (!payloadPart || !signaturePart || !window.crypto || !window.crypto.subtle) {
-        return null;
+        return { ok: false, reason: "crypto_unavailable" };
       }
       const payloadBytes = base64UrlToBytes(payloadPart);
       const signature = base64UrlToBytes(signaturePart);
@@ -234,28 +234,42 @@
         signature,
         payloadBytes
       );
-      if (!valid) return null;
+      if (!valid) return { ok: false, reason: "signature_invalid" };
       const payload = JSON.parse(new TextDecoder().decode(payloadBytes));
       const nowSeconds = Math.floor(Date.now() / 1000);
-      if (!payload || payload.v !== 1) return null;
-      if (!Number.isFinite(payload.exp) || payload.exp <= nowSeconds) return null;
-      if (!Number.isFinite(payload.iat) || payload.iat > nowSeconds + 300) return null;
-      if (!/^\d{4}$/.test(String(payload.xpid || ""))) return null;
-      if (!Number.isInteger(payload.lv) || payload.lv < 1 || payload.lv > 3) return null;
+      if (!payload || payload.v !== 1) return { ok: false, reason: "invalid_payload" };
+      if (!Number.isFinite(payload.exp) || payload.exp <= nowSeconds) {
+        return { ok: false, reason: "expired" };
+      }
+      if (!Number.isFinite(payload.iat) || payload.iat > nowSeconds + 300) {
+        return { ok: false, reason: "invalid_payload" };
+      }
+      if (!/^\d{4}$/.test(String(payload.xpid || ""))) {
+        return { ok: false, reason: "invalid_payload" };
+      }
+      if (!Number.isInteger(payload.lv) || payload.lv < 1 || payload.lv > 3) {
+        return { ok: false, reason: "invalid_payload" };
+      }
       if (inTelegram) {
-        if (!telegramUser || Number(payload.uid) !== Number(telegramUser.id)) return null;
+        if (!telegramUser) return { ok: false, reason: "missing_telegram_user" };
+        if (Number(payload.uid) !== Number(telegramUser.id)) {
+          return { ok: false, reason: "wrong_user" };
+        }
       }
       return {
-        verified: true,
-        uid: Number(payload.uid),
-        xpid: String(payload.xpid),
-        lv: payload.lv,
-        pat: Boolean(payload.pat),
-        name: String(payload.name || "").slice(0, 32) || null,
+        ok: true,
+        profile: {
+          verified: true,
+          uid: Number(payload.uid),
+          xpid: String(payload.xpid),
+          lv: payload.lv,
+          pat: Boolean(payload.pat),
+          name: String(payload.name || "").slice(0, 32) || null,
+        },
       };
     } catch (error) {
       console.warn("Profile ticket rejected:", error);
-      return null;
+      return { ok: false, reason: "signature_invalid" };
     }
   }
 
@@ -276,12 +290,12 @@
       profileError = "missing";
       return;
     }
-    const verified = await verifyProfileTicket(ticket);
-    if (verified) {
-      playerProfile = verified;
+    const verification = await verifyProfileTicket(ticket);
+    if (verification.ok) {
+      playerProfile = verification.profile;
       profileError = null;
     } else {
-      profileError = "invalid";
+      profileError = verification.reason;
     }
   }
 
@@ -1991,10 +2005,24 @@
     ui.home.hidden = true;
     ui.game.hidden = true;
     if (!authorized) {
+      const reasons = {
+        missing:
+          "当前页面没有收到 Bot 签发的玩家授权。请返回 @XrayPapaGame_bot，从「游戏列表」中的专属按钮重新进入。",
+        expired:
+          "Bot 授权票据已经过期。请返回 @XrayPapaGame_bot，重新点击「牛牛的自我救赎」入口。",
+        wrong_user:
+          `这张票据签发给另一个 Telegram 账号。当前账号 ID：${telegramUser ? telegramUser.id : "未知"}。请使用对应账号从 Bot 重新进入。`,
+        signature_invalid:
+          "Bot 授权票据的签名校验未通过。请重新从 Bot 入口进入；如果仍然出现，请把这条提示反馈给 XrayPapa。",
+        crypto_unavailable:
+          "当前 Telegram 客户端不支持授权票据校验。请更新 Telegram 客户端后重新进入。",
+        missing_telegram_user:
+          "Telegram 没有提供当前用户信息。请从 XrayPapaGame_bot 的私聊入口重新打开。",
+        invalid_payload:
+          "Bot 授权票据内容不完整。请返回 XrayPapaGame_bot 重新进入。",
+      };
       ui.authReason.textContent =
-        profileError === "missing"
-          ? "当前页面没有收到 Bot 签发的玩家授权。请返回 @XrayPapaGame_bot，从「游戏列表」中的专属按钮重新进入。"
-          : "Bot 授权票据无效、已经过期，或不属于当前 Telegram 账号。请重新从 Bot 的专属入口进入。";
+        reasons[profileError] || reasons.signature_invalid;
       window.scrollTo({ top: 0, behavior: "auto" });
     }
   }
