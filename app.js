@@ -873,11 +873,15 @@
       (beatEngine.timers || []).forEach((timerId) => window.clearTimeout(timerId));
     }
     beatEngine = null;
-    document.querySelectorAll(".pickup-bar").forEach((bar) => {
-      bar.style.height = "16%";
-    });
-    const fill = $("beatFill");
-    if (fill) fill.style.transform = "scaleX(0)";
+    const orb = $("rhythmOrb");
+    const next = $("rhythmNext");
+    const target = $("rhythmTarget");
+    if (orb) orb.style.transform = "translate3d(0, -50%, 0)";
+    if (next) next.style.opacity = "0";
+    if (target) {
+      target.style.transform = "translateY(-50%) scale(.92)";
+      target.classList.remove("is-hit");
+    }
   }
 
   function randomUnit() {
@@ -895,8 +899,10 @@
 
   function startBeat(initialBpm) {
     stopBeat();
-    const pickupBars = Array.from(document.querySelectorAll(".pickup-bar"));
-    const fill = $("beatFill");
+    const lane = $("rhythmLane");
+    const orb = $("rhythmOrb");
+    const nextOrb = $("rhythmNext");
+    const target = $("rhythmTarget");
     const tempoValue = $("tempoValue");
     const tempoStatus = $("tempoStatus");
     const now = performance.now();
@@ -913,26 +919,24 @@
       phase: 0,
       statusUntil: 0,
       timers: [],
+      lastHaptic: 0,
     };
     if (tempoValue) tempoValue.textContent = String(Math.round(initial));
     if (tempoStatus) tempoStatus.textContent = "3–6 秒后随机变奏 · 60–220 BPM";
 
-    const animatePickup = () => {
-      if (!beatEngine) return;
-      pickupBars.forEach((bar, index) => {
-        const rise = window.setTimeout(() => {
-          if (!beatEngine || !bar.isConnected) return;
-          const height = 24 + Math.random() * 74;
-          bar.style.height = `${height.toFixed(1)}%`;
-          const fall = window.setTimeout(() => {
-            if (beatEngine && bar.isConnected) bar.style.height = "16%";
-          }, 95);
-          if (beatEngine) beatEngine.timers.push(fall);
-        }, index * 22);
-        if (beatEngine) beatEngine.timers.push(rise);
-      });
-      if (beatEngine.timers.length > 120) {
-        beatEngine.timers = beatEngine.timers.slice(-70);
+    const triggerBeat = (timeNow) => {
+      SoundEngine.beat(
+        beatEngine.currentBpm,
+        playerProfile.verified && playerProfile.pat
+      );
+      if (target) {
+        target.classList.remove("is-hit");
+        void target.offsetWidth;
+        target.classList.add("is-hit");
+      }
+      if (timeNow - beatEngine.lastHaptic >= 180) {
+        beatEngine.lastHaptic = timeNow;
+        haptic("selection");
       }
     };
 
@@ -979,21 +983,27 @@
       beatEngine.phase += deltaSeconds * (beatEngine.currentBpm / 60);
       if (beatEngine.phase >= 1) {
         beatEngine.phase %= 1;
-        SoundEngine.beat(
-          beatEngine.currentBpm,
-          playerProfile.verified && playerProfile.pat
-        );
-        animatePickup();
+        triggerBeat(timeNow);
       }
 
-      if (fill) {
-        fill.style.transform = `scaleX(${Math.max(0, Math.min(1, beatEngine.phase))})`;
+      const phase = Math.max(0, Math.min(1, beatEngine.phase));
+      const distance = lane ? Math.max(0, lane.clientWidth - 42) : 0;
+      if (orb) {
+        orb.style.transform = `translate3d(${(phase * distance).toFixed(1)}px, -50%, 0)`;
+      }
+      if (nextOrb) {
+        const nextProgress = phase > 0.68 ? (phase - 0.68) / 0.32 : 0;
+        nextOrb.style.opacity = String(Math.min(0.75, nextProgress * 0.75));
+        nextOrb.style.transform = `translate3d(${Math.max(0, nextProgress * 8).toFixed(1)}px, -50%, 0) scale(${(0.82 + nextProgress * 0.18).toFixed(3)})`;
+      }
+      if (target) {
+        target.style.transform = `translateY(-50%) scale(${(0.92 + phase * 0.14).toFixed(3)})`;
+        target.style.boxShadow = `0 0 ${(7 + phase * 15).toFixed(1)}px rgba(213, 72, 64, ${(0.16 + phase * 0.34).toFixed(2)})`;
       }
       beatEngine.frame = window.requestAnimationFrame(renderBeat);
     };
 
-    SoundEngine.beat(initial, playerProfile.verified && playerProfile.pat);
-    animatePickup();
+    triggerBeat(now);
     beatEngine.frame = window.requestAnimationFrame(renderBeat);
   }
 
@@ -1375,13 +1385,14 @@
                 <b><i id="tempoValue">${bpm}</i> BPM</b>
                 <small id="tempoStatus">${execType === "interval" ? "工作阶段随机变奏，休息阶段停拍" : "3–6 秒后随机变奏 · 60–220 BPM"}</small>
               </div>
-              <div class="pickup-visualizer" aria-hidden="true">
-                ${Array.from({ length: 18 }, (_, index) =>
-                  `<span class="pickup-bar" style="--pickup-index:${index}"></span>`
-                ).join("")}
-              </div>
-              <div class="beat-progress" aria-hidden="true">
-                <i id="beatFill"></i>
+              <div class="rhythm-lane" id="rhythmLane" aria-hidden="true">
+                <span class="rhythm-guide"></span>
+                <span class="rhythm-tick t1"></span>
+                <span class="rhythm-tick t2"></span>
+                <span class="rhythm-tick t3"></span>
+                <i class="rhythm-orb next" id="rhythmNext"></i>
+                <i class="rhythm-orb" id="rhythmOrb"></i>
+                <i class="rhythm-target" id="rhythmTarget"></i>
               </div>
             </div>
           `
