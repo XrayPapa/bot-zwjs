@@ -3357,3 +3357,28 @@ body.pat-effects-on .rhythm-target.is-hit {
   48% { opacity: 1; transform: translateY(-50%) scale(1.42); box-shadow: 0 0 32px rgba(255, 220, 132, .96); }
   100% { opacity: 1; transform: translateY(-50%) scale(1.05); }
 }
+
+/* Telegram immersive full-screen layout */
+
+body.is-fullscreen {
+  overscroll-behavior: none;
+}
+
+body.is-fullscreen .app-shell {
+  min-height: 100dvh;
+  padding-top: max(8px, env(safe-area-inset-top));
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+body.is-fullscreen .topbar {
+  margin-bottom: 7px;
+}
+
+body.is-fullscreen .identity-strip {
+  margin-bottom: 11px;
+}
+
+body.is-fullscreen .launch-ritual {
+  padding-top: max(12px, env(safe-area-inset-top));
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}

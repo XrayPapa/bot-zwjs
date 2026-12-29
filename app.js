@@ -231,12 +231,51 @@
         tg.onEvent("activated", () => {
           SoundEngine.unlock();
         });
+        tg.onEvent("fullscreenChanged", syncFullscreenClass);
+        tg.onEvent("fullscreenFailed", () => {
+          document.body.classList.remove("is-fullscreen");
+          tg.expand();
+        });
       }
     } catch (error) {
       console.warn("Telegram Mini App initialization:", error);
     }
 
     telegramUser = readTelegramUser();
+    syncFullscreenClass();
+  }
+
+  function syncFullscreenClass() {
+    const active = Boolean(inTelegram && tg && tg.isFullscreen);
+    document.body.classList.toggle("is-fullscreen", active);
+  }
+
+  function requestImmersiveMode(reportFailure = false) {
+    if (!inTelegram || !tg) return;
+    try {
+      const supported =
+        typeof tg.requestFullscreen === "function" &&
+        (!tg.isVersionAtLeast || tg.isVersionAtLeast("8.0"));
+      if (!supported) {
+        tg.expand();
+        if (reportFailure) showToast("当前 Telegram 客户端不支持沉浸式全屏");
+        return;
+      }
+      const result = tg.requestFullscreen();
+      if (result && typeof result.then === "function") {
+        result
+          .then(syncFullscreenClass)
+          .catch(() => {
+            document.body.classList.remove("is-fullscreen");
+            tg.expand();
+            if (reportFailure) showToast("全屏切换失败，已保持当前显示模式");
+          });
+      }
+    } catch (_) {
+      document.body.classList.remove("is-fullscreen");
+      tg.expand();
+      if (reportFailure) showToast("全屏切换失败，已保持当前显示模式");
+    }
   }
 
   function base64ToBytes(value) {
@@ -2215,6 +2254,11 @@
         <div class="menu-list">
           <button class="menu-item" id="menuRules" type="button"><span><b>完整规则</b><small>查看胜负、跳过、特殊格与安全边界</small></span><span>→</span></button>
           <button class="menu-item" id="menuHome" type="button"><span><b>暂停并返回主菜单</b><small>当前进度立即写入本机与 CloudStorage</small></span><span>→</span></button>
+          ${
+            inTelegram
+              ? `<button class="menu-item" id="menuFullscreen" type="button"><span><b>${tg && tg.isFullscreen ? "退出沉浸式全屏" : "进入沉浸式全屏"}</b><small>隐藏 Telegram 顶部栏并适配设备安全区域</small></span><span>${tg && tg.isFullscreen ? "全屏" : "半屏"}</span></button>`
+              : ""
+          }
           <button class="menu-item" id="menuSound" type="button"><span><b>${state.sound ? "关闭操作音效" : "开启操作音效"}</b><small>只影响抽格、盖章和完成提示</small></span><span>${state.sound ? "开" : "关"}</span></button>
           ${
             playerProfile.verified && playerProfile.pat
@@ -2240,6 +2284,33 @@
           showToast(state.sound ? "操作音效已开启" : "操作音效已关闭");
           openGameMenu();
         });
+        if ($("menuFullscreen")) {
+          $("menuFullscreen").addEventListener("click", () => {
+            if (!tg) return;
+            if (tg.isFullscreen && typeof tg.exitFullscreen === "function") {
+              try {
+                const result = tg.exitFullscreen();
+                if (result && typeof result.then === "function") {
+                  result.then(() => {
+                    syncFullscreenClass();
+                    openGameMenu();
+                  }).catch(() => showToast("退出全屏失败"));
+                } else {
+                  syncFullscreenClass();
+                  openGameMenu();
+                }
+              } catch (_) {
+                showToast("退出全屏失败");
+              }
+            } else {
+              requestImmersiveMode(true);
+              window.setTimeout(() => {
+                syncFullscreenClass();
+                openGameMenu();
+              }, 320);
+            }
+          });
+        }
         if ($("menuPatEffects")) {
           $("menuPatEffects").addEventListener("click", () => {
             state.patEffects = !state.patEffects;
@@ -2382,12 +2453,14 @@
     checks.forEach((checkbox) => checkbox.addEventListener("change", syncConsent));
 
     ui.enterBtn.addEventListener("click", () => {
+      requestImmersiveMode(false);
       haptic("impact", "medium");
       playTone(320, 0.12, "triangle", 0.03);
       renderAll();
       showScreen("home");
     });
     ui.ritualEnterBtn.addEventListener("click", () => {
+      requestImmersiveMode(false);
       markRitualSeen();
       ui.launchRitual.hidden = true;
       ui.consent.hidden = false;
