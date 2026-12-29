@@ -3420,3 +3420,193 @@ body.is-fullscreen .launch-ritual {
   padding-top: calc(max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px), var(--tg-content-safe-area-inset-top, 0px), var(--app-safe-top, 0px)) + 8px);
   padding-bottom: max(12px, env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px), var(--tg-content-safe-area-inset-bottom, 0px), var(--app-safe-bottom, 0px));
 }
+
+/* Full-viewport centered title and balanced Mini App layout */
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  overflow: hidden;
+}
+
+.app-shell {
+  display: flex;
+  height: 100dvh;
+  min-height: 100dvh;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.topbar,
+.identity-strip {
+  flex: 0 0 auto;
+}
+
+.topbar {
+  justify-content: center;
+  min-height: 47px;
+  margin-bottom: 8px;
+  text-align: center;
+}
+
+.centered-title {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.centered-title h1 {
+  margin: 0;
+  font: 900 clamp(18px, 5.2vw, 24px)/1.12 var(--font-serif);
+  letter-spacing: .04em;
+  color: #f0e7d5;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .45);
+}
+
+.centered-title p {
+  margin: 5px 0 0;
+  color: #989184;
+  font: 700 9px/1.1 var(--font-mono);
+  letter-spacing: .08em;
+}
+
+.centered-title p i {
+  margin: 0 4px;
+  color: var(--seal-bright);
+  font-style: normal;
+}
+
+.centered-title p b {
+  color: #c7b792;
+  font-weight: 700;
+}
+
+.screen:not([hidden]) {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.screen::-webkit-scrollbar {
+  display: none;
+}
+
+.consent-screen:not([hidden]) {
+  padding-top: 0;
+  padding-bottom: 12px;
+}
+
+.home-screen:not([hidden]) {
+  justify-content: center;
+  gap: 14px;
+  padding-bottom: 8px;
+}
+
+.home-screen .folder-cover,
+.home-screen .home-actions {
+  flex: 0 0 auto;
+}
+
+.game-screen:not([hidden]) {
+  overflow: hidden;
+  padding-bottom: 2px;
+}
+
+.game-screen .game-hud,
+.game-screen .game-controls {
+  flex: 0 0 auto;
+}
+
+.game-screen .board-card {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.game-screen .board-heading {
+  flex: 0 0 auto;
+}
+
+.game-screen .board-wrap {
+  width: min(100%, max(250px, calc(100dvh - 360px)));
+  max-width: 100%;
+  aspect-ratio: 1;
+  flex: 0 0 auto;
+  margin: auto;
+}
+
+.game-screen .board {
+  height: 100%;
+}
+
+body.is-fullscreen .topbar {
+  justify-content: center;
+  min-height: 38px;
+  margin-bottom: 6px;
+}
+
+body.is-fullscreen .centered-title h1 {
+  font-size: clamp(17px, 4.8vw, 21px);
+}
+
+body.is-fullscreen .centered-title p {
+  margin-top: 3px;
+  font-size: 8px;
+}
+
+body.is-fullscreen .identity-strip {
+  margin-bottom: 8px;
+}
+
+body.is-fullscreen .home-screen:not([hidden]) {
+  justify-content: center;
+}
+
+body.is-fullscreen .game-screen .board-wrap {
+  width: min(100%, max(240px, calc(100dvh - 340px)));
+}
+
+/* Center the task parchment instead of pinning it to the bottom */
+
+.sheet-layer {
+  align-items: center;
+  padding:
+    calc(var(--app-safe-top, 0px) + 6px)
+    10px
+    calc(var(--app-safe-bottom, 0px) + 6px);
+}
+
+.sheet {
+  width: min(100%, 560px);
+  max-height: 100%;
+  border-bottom: 1px solid rgba(238, 231, 216, .13);
+  border-radius: 20px;
+  margin: 0;
+}
+
+.sheet-body {
+  max-height: calc(100dvh - var(--app-safe-top, 0px) - var(--app-safe-bottom, 0px) - 102px);
+}
+
+.modal-layer {
+  padding:
+    calc(var(--app-safe-top, 0px) + 20px)
+    20px
+    calc(var(--app-safe-bottom, 0px) + 20px);
+}
+
+@media (min-width: 760px) {
+  .sheet {
+    margin-bottom: 0;
+  }
+}

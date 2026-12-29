@@ -131,7 +131,6 @@
     home: $("homeScreen"),
     game: $("gameScreen"),
     playerName: $("playerName"),
-    channelBtn: $("channelBtn"),
     identityStrip: $("identityStrip"),
     profileXpid: $("profileXpid"),
     profileLevel: $("profileLevel"),
@@ -265,11 +264,7 @@
     const content = tg.contentSafeAreaInset || {};
     const mobile = ["android", "ios", "ipados"].includes(String(tg.platform || ""));
     const fallbackTop =
-      tg.isFullscreen &&
-      mobile &&
-      !tg.contentSafeAreaInset
-        ? 48
-        : 0;
+      tg.isFullscreen && mobile ? 48 : 0;
     const top = Math.max(
       insetValue(safe, "top"),
       insetValue(content, "top"),
@@ -2526,7 +2521,6 @@
     ui.resetBtn.addEventListener("click", resetEverything);
     ui.drawBtn.addEventListener("click", drawNextCell);
     ui.gameMenuBtn.addEventListener("click", openGameMenu);
-    ui.channelBtn.addEventListener("click", openChannel);
     ui.authBotBtn.addEventListener("click", openChannel);
 
     ui.sheetBackdrop.addEventListener("click", () => closeSheet({ fromBackdrop: true }));
