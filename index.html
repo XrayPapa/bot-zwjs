@@ -20,7 +20,7 @@
   <main class="app-shell" id="app">
     <header class="topbar">
       <div class="brand-lockup">
-        <div class="brand-seal" aria-hidden="true">赎</div>
+        <div class="brand-seal" aria-hidden="true">XP</div>
         <div class="brand-copy">
           <span>XrayPapaGame</span>
           <strong>牛牛的自我救赎 <i>忏悔录</i></strong>
@@ -230,6 +230,36 @@
         <button class="btn btn-primary" id="modalConfirm" type="button">确定</button>
       </div>
     </section>
+  </div>
+
+  <div class="launch-ritual" id="launchRitual" hidden>
+    <div class="ritual-stars" aria-hidden="true">
+      <i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i>
+    </div>
+    <section class="ritual-card" role="dialog" aria-modal="true" aria-labelledby="ritualTitle">
+      <div class="ritual-mark" id="ritualMark" aria-hidden="true">XP</div>
+      <p class="ritual-kicker" id="ritualKicker">Bot 授权完成</p>
+      <h2 id="ritualTitle">即将进入忏悔录</h2>
+      <div class="ritual-identity">
+        <b id="ritualXpid">XP-未同步</b>
+        <span id="ritualLevel">LV --</span>
+        <span id="ritualPat">普通玩家</span>
+      </div>
+      <p class="ritual-message" id="ritualMessage"></p>
+      <div class="ritual-source">
+        <span>授权来源</span><b>@XrayPapaGame_bot</b>
+        <span>作者</span><b>XrayPapa</b>
+      </div>
+      <button class="btn btn-primary btn-large" id="ritualEnterBtn" type="button">
+        <span id="ritualEnterText">进入忏悔录</span><i aria-hidden="true">→</i>
+      </button>
+    </section>
+  </div>
+
+  <div class="seal-ceremony" id="sealCeremony" hidden aria-live="polite">
+    <div class="seal-rays"></div>
+    <div class="seal-burst" id="sealBurst">赎</div>
+    <div class="seal-flash"></div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

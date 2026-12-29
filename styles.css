@@ -2419,3 +2419,592 @@ body.pat-effects-on .result-seal {
   color: #ead9b6;
   font-family: var(--font-mono);
 }
+
+/* Clear state semantics and XP mark */
+
+.brand-seal {
+  border-radius: 8px;
+  font: 900 11px/1 var(--font-mono);
+  letter-spacing: -.04em;
+  transform: none;
+}
+
+body.pat-effects-on .brand-seal {
+  color: #241b0c;
+  background: linear-gradient(145deg, #f0d895, #b7883f 58%, #f3d78f);
+  text-shadow: 0 1px rgba(255, 255, 255, .42);
+}
+
+.cell.is-event:not(.is-done):not(.is-skipped) {
+  border: 1px dashed rgba(112, 73, 17, .7);
+  background:
+    linear-gradient(135deg, transparent 0 70%, rgba(107, 68, 15, .16) 70% 100%),
+    radial-gradient(circle at 50% 34%, rgba(244, 208, 126, .7), transparent 58%),
+    #c9953e;
+  color: #4e320f;
+}
+
+.cell.is-event:not(.is-done):not(.is-skipped)::after {
+  position: absolute;
+  right: -14px;
+  bottom: -13px;
+  width: 45px;
+  padding: 11px 0 3px;
+  content: "异格";
+  background: rgba(88, 53, 11, .78);
+  color: #ffe7b5;
+  font: 800 6px/1 var(--font-serif);
+  text-align: center;
+  transform: rotate(-45deg);
+  pointer-events: none;
+}
+
+.cell.is-done {
+  border-color: rgba(43, 89, 67, .62);
+  background:
+    radial-gradient(circle at 50% 48%, rgba(80, 142, 104, .33), transparent 66%),
+    linear-gradient(145deg, #344e3d, #1f3428);
+  color: #f1eadb;
+}
+
+.cell.is-done .cell-number {
+  color: rgba(245, 238, 221, .66);
+}
+
+.cell.is-done .cell-kind {
+  border-color: currentColor;
+  background: rgba(20, 29, 23, .25);
+  color: #f7edda;
+}
+
+.cell.is-event.is-done:not(.is-skipped) {
+  border-color: rgba(123, 85, 26, .75);
+  background:
+    linear-gradient(135deg, transparent 0 72%, rgba(202, 154, 67, .18) 72% 100%),
+    linear-gradient(145deg, #6a4c26, #3c2b17);
+  color: #f6dfae;
+}
+
+.cell.is-skipped {
+  border-color: rgba(128, 31, 34, .54);
+  background:
+    repeating-linear-gradient(135deg, transparent 0 7px, rgba(144, 32, 34, .16) 7px 8px),
+    #a98279;
+  color: #4d1114;
+}
+
+body.pat-effects-on .identity-strip.is-pat {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(236, 202, 124, .8);
+  animation: patBorderBreath 2.8s ease-in-out infinite;
+}
+
+body.pat-effects-on .identity-strip.is-pat::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 229, 163, .28) 48%, transparent 72%);
+  transform: translateX(-120%);
+  animation: patBorderSweep 3.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes patBorderBreath {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(236, 202, 124, .22), 0 0 16px rgba(213, 165, 75, .16); }
+  50% { box-shadow: 0 0 0 2px rgba(255, 224, 152, .5), 0 0 32px rgba(225, 178, 82, .38); }
+}
+
+@keyframes patBorderSweep {
+  0%, 35% { transform: translateX(-120%); }
+  70%, 100% { transform: translateX(130%); }
+}
+
+/* Stronger PAT atmosphere */
+
+body.pat-effects-on {
+  background:
+    radial-gradient(circle at 50% -10%, rgba(223, 180, 89, .28), transparent 32rem),
+    radial-gradient(circle at 8% 48%, rgba(161, 104, 28, .13), transparent 25rem),
+    radial-gradient(circle at 95% 74%, rgba(238, 198, 108, .12), transparent 24rem),
+    linear-gradient(155deg, #15140f 0%, #090a08 50%, #111008 100%);
+}
+
+body.pat-effects-on .pat-aura i {
+  width: 5px;
+  height: 5px;
+  opacity: .55;
+  box-shadow: 0 0 18px 7px rgba(238, 196, 104, .58);
+}
+
+body.pat-effects-on .board-card {
+  border-color: rgba(231, 194, 116, .42);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, .5), 0 0 34px rgba(206, 159, 67, .14);
+  animation: patBoardAura 4s ease-in-out infinite;
+}
+
+body.pat-effects-on .board-wrap {
+  border-color: rgba(167, 122, 48, .72);
+  box-shadow: inset 0 0 34px rgba(116, 78, 20, .24), 0 0 20px rgba(222, 180, 88, .16);
+}
+
+body.pat-effects-on .cell:not(.is-done):not(.is-event):not(.is-skipped) {
+  border-color: rgba(135, 101, 45, .42);
+  background:
+    linear-gradient(145deg, rgba(235, 216, 172, .24), transparent 58%),
+    linear-gradient(145deg, #27231c, #15150f);
+  color: #e7d7b8;
+}
+
+body.pat-effects-on .cell.is-done {
+  border-color: rgba(238, 201, 124, .72);
+  background:
+    radial-gradient(circle at 50% 45%, rgba(242, 198, 100, .27), transparent 62%),
+    linear-gradient(145deg, #252118, #0f100c);
+  color: #f5d78f;
+  box-shadow: inset 0 0 12px rgba(235, 190, 92, .12), 0 0 12px rgba(224, 178, 80, .14);
+}
+
+body.pat-effects-on .cell.is-done .cell-kind {
+  border-color: #f2d182;
+  border-style: double;
+  border-width: 3px;
+  color: #f7d98d;
+  box-shadow: 0 0 15px rgba(238, 194, 99, .38);
+}
+
+body.pat-effects-on .cell.is-active {
+  border-color: #f4d485;
+  background: linear-gradient(145deg, #fff2c8, #c99a4c);
+  color: #442b0c;
+  box-shadow: 0 0 0 3px rgba(246, 207, 119, .4), 0 0 28px rgba(234, 184, 78, .48);
+}
+
+@keyframes patBoardAura {
+  0%, 100% { box-shadow: 0 24px 64px rgba(0, 0, 0, .5), 0 0 26px rgba(206, 159, 67, .1); }
+  50% { box-shadow: 0 24px 64px rgba(0, 0, 0, .5), 0 0 42px rgba(222, 177, 81, .22); }
+}
+
+/* Launch authorization ritual */
+
+.launch-ritual {
+  position: fixed;
+  z-index: 75;
+  inset: 0;
+  display: grid;
+  padding: max(20px, env(safe-area-inset-top)) 18px max(20px, env(safe-area-inset-bottom));
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 38%, rgba(156, 34, 37, .22), transparent 28rem),
+    rgba(7, 8, 6, .94);
+  backdrop-filter: blur(10px);
+}
+
+body.pat-user .launch-ritual {
+  background:
+    radial-gradient(circle at 50% 35%, rgba(224, 180, 82, .22), transparent 27rem),
+    radial-gradient(circle at 20% 80%, rgba(121, 77, 18, .16), transparent 22rem),
+    rgba(6, 7, 5, .96);
+}
+
+.ritual-card {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 430px);
+  padding: 31px 22px 21px;
+  border: 1px solid rgba(238, 231, 216, .14);
+  border-radius: 14px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 5px, rgba(75, 59, 34, .035) 5px 6px),
+    linear-gradient(150deg, #eee4d0, #cdbfa5);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .58);
+  color: #29251f;
+  text-align: center;
+  animation: ritualCardIn .55s cubic-bezier(.2, 1.15, .3, 1) both;
+}
+
+body.pat-user .ritual-card {
+  border: 2px solid rgba(235, 196, 112, .72);
+  background:
+    radial-gradient(circle at 50% 0, rgba(238, 199, 111, .17), transparent 56%),
+    linear-gradient(150deg, #242017, #0f100d 62%, #1c160c);
+  color: #f1dfb7;
+  box-shadow: 0 32px 90px rgba(0, 0, 0, .7), 0 0 55px rgba(221, 176, 76, .24);
+}
+
+.ritual-card::before {
+  position: absolute;
+  inset: 7px;
+  content: "";
+  border: 1px solid rgba(70, 56, 35, .2);
+  border-radius: 9px;
+  pointer-events: none;
+}
+
+body.pat-user .ritual-card::before {
+  border-color: rgba(234, 196, 114, .24);
+}
+
+.ritual-mark {
+  display: grid;
+  width: 78px;
+  height: 78px;
+  margin: 0 auto 17px;
+  place-items: center;
+  border: 2px solid var(--seal);
+  border-radius: 14px;
+  background: linear-gradient(145deg, #ad2b2e, #6a171a);
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .08), 0 10px 24px rgba(85, 17, 20, .28);
+  color: #f7ead0;
+  font: 900 22px/1 var(--font-mono);
+}
+
+body.pat-user .ritual-mark {
+  border-color: #efd28d;
+  background: linear-gradient(145deg, #3c301d, #0e0f0b);
+  color: #f4d488;
+  box-shadow: inset 0 0 0 4px rgba(236, 198, 112, .1), 0 0 35px rgba(234, 190, 95, .35);
+}
+
+.ritual-kicker {
+  margin: 0;
+  color: #826f50;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+
+body.pat-user .ritual-kicker {
+  color: #d8b873;
+}
+
+.ritual-card h2 {
+  margin: 9px 0 0;
+  font: 900 clamp(26px, 7vw, 35px)/1.1 var(--font-serif);
+  letter-spacing: -.04em;
+}
+
+.ritual-identity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  justify-content: center;
+  margin-top: 15px;
+}
+
+.ritual-identity span,
+.ritual-identity b {
+  padding: 5px 9px;
+  border: 1px solid rgba(75, 60, 36, .24);
+  border-radius: 999px;
+  font-size: 9px;
+}
+
+body.pat-user .ritual-identity span,
+body.pat-user .ritual-identity b {
+  border-color: rgba(232, 194, 112, .28);
+}
+
+.ritual-message {
+  margin: 17px auto 0;
+  color: #5c5548;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+body.pat-user .ritual-message {
+  color: #c8b995;
+}
+
+.ritual-source {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 10px;
+  margin: 18px 0;
+  padding: 11px 13px;
+  border-top: 1px solid rgba(75, 58, 31, .18);
+  border-bottom: 1px solid rgba(75, 58, 31, .18);
+  text-align: left;
+}
+
+body.pat-user .ritual-source {
+  border-color: rgba(228, 190, 108, .16);
+}
+
+.ritual-source span {
+  color: #897c68;
+  font-size: 9px;
+}
+
+.ritual-source b {
+  font: 700 10px/1.4 var(--font-mono);
+  text-align: right;
+}
+
+.ritual-stars {
+  position: absolute;
+  inset: 0;
+  display: none;
+  pointer-events: none;
+}
+
+body.pat-user .ritual-stars {
+  display: block;
+}
+
+.ritual-stars i {
+  position: absolute;
+  color: #efd389;
+  font-style: normal;
+  text-shadow: 0 0 16px rgba(239, 203, 119, .8);
+  animation: ritualStar 3s ease-in-out infinite;
+}
+
+.ritual-stars i:nth-child(1) { left: 12%; top: 18%; font-size: 21px; }
+.ritual-stars i:nth-child(2) { right: 14%; top: 23%; font-size: 29px; animation-delay: -.8s; }
+.ritual-stars i:nth-child(3) { left: 18%; bottom: 24%; font-size: 17px; animation-delay: -1.7s; }
+.ritual-stars i:nth-child(4) { right: 17%; bottom: 18%; font-size: 24px; animation-delay: -2.2s; }
+.ritual-stars i:nth-child(5) { left: 42%; top: 8%; font-size: 15px; animation-delay: -1.2s; }
+.ritual-stars i:nth-child(6) { right: 38%; bottom: 9%; font-size: 19px; animation-delay: -2.6s; }
+
+@keyframes ritualCardIn {
+  from { opacity: 0; transform: translateY(18px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ritualStar {
+  0%, 100% { opacity: .18; transform: translateY(5px) scale(.8) rotate(0deg); }
+  50% { opacity: .9; transform: translateY(-7px) scale(1.2) rotate(18deg); }
+}
+
+/* Draw scan and stamp ceremony */
+
+.board-wrap.is-scanning::after {
+  position: absolute;
+  z-index: 8;
+  inset: 8px;
+  content: "";
+  border-radius: 8px;
+  background: linear-gradient(105deg, transparent 32%, rgba(255, 241, 218, .68) 48%, rgba(200, 61, 62, .34) 54%, transparent 70%);
+  transform: translateX(-130%);
+  animation: boardScan 0.64s cubic-bezier(.32, .05, .2, 1) forwards;
+  pointer-events: none;
+}
+
+body.pat-effects-on .board-wrap.is-scanning::after {
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 242, 200, .78) 47%, rgba(233, 188, 88, .55) 54%, transparent 72%);
+}
+
+@keyframes boardScan {
+  from { transform: translateX(-130%); }
+  to { transform: translateX(130%); }
+}
+
+.seal-ceremony {
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.seal-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, rgba(255, 238, 197, .42), transparent 36%);
+  opacity: 0;
+}
+
+.seal-rays {
+  width: 270px;
+  height: 270px;
+  background: repeating-conic-gradient(from 0deg, rgba(200, 61, 62, .22) 0 5deg, transparent 5deg 16deg);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+body.pat-effects-on .seal-rays {
+  background: repeating-conic-gradient(from 0deg, rgba(241, 203, 119, .36) 0 5deg, transparent 5deg 14deg);
+}
+
+.seal-burst {
+  position: absolute;
+  display: grid;
+  width: 116px;
+  height: 116px;
+  place-items: center;
+  border: 5px double var(--seal-bright);
+  border-radius: 50%;
+  background: rgba(246, 234, 208, .94);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .46), 0 0 36px rgba(200, 61, 62, .34);
+  color: var(--seal);
+  font: 900 53px/1 var(--font-serif);
+}
+
+body.pat-effects-on .seal-burst {
+  border-color: #f4d487;
+  background: #15130e;
+  color: #f6d78b;
+  box-shadow: 0 20px 58px rgba(0, 0, 0, .58), 0 0 54px rgba(239, 195, 96, .66);
+}
+
+.seal-ceremony.is-running .seal-burst {
+  animation: ceremonySeal 0.72s cubic-bezier(.18, .82, .25, 1) both;
+}
+
+.seal-ceremony.is-running .seal-rays {
+  animation: ceremonyRays 0.82s ease-out both;
+}
+
+.seal-ceremony.is-running .seal-flash {
+  animation: ceremonyFlash 0.6s ease-out both;
+}
+
+.seal-ceremony.is-skip .seal-burst {
+  border-color: #a32629;
+  background: #2a1414;
+  color: #f0b5b5;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .5), 0 0 34px rgba(186, 47, 49, .44);
+}
+
+.seal-ceremony.is-skip .seal-rays {
+  background: repeating-conic-gradient(from 0deg, rgba(172, 40, 43, .28) 0 5deg, transparent 5deg 16deg);
+}
+
+.sheet.is-closing {
+  animation: sheetClosing .16s ease-in both;
+}
+
+.cell.is-sealing {
+  z-index: 9;
+  outline: 3px solid rgba(255, 238, 198, .85);
+  outline-offset: 2px;
+  box-shadow: 0 0 36px rgba(244, 203, 112, .55);
+}
+
+@keyframes sheetClosing {
+  to { opacity: 0; transform: translateY(28px) scale(.98); }
+}
+
+@keyframes ceremonySeal {
+  0% { opacity: 0; transform: translateY(-180px) scale(2.1) rotate(-10deg); filter: blur(4px); }
+  64% { opacity: 1; transform: translateY(0) scale(.88) rotate(0); filter: blur(0); }
+  78% { transform: scale(1.06); }
+  100% { opacity: 0; transform: scale(.96); }
+}
+
+@keyframes ceremonyRays {
+  0% { opacity: 0; transform: scale(.35) rotate(-20deg); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.45) rotate(22deg); }
+}
+
+@keyframes ceremonyFlash {
+  0% { opacity: 0; }
+  28% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Dynamic tempo lane */
+
+.beat-meter.beat-lane-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+
+.beat-lane-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.beat-lane-head b {
+  font: 900 18px/1 var(--font-mono);
+}
+
+.beat-lane-head small {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.beat-lane {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+  height: 30px;
+  padding: 3px;
+  overflow: hidden;
+  border: 1px solid rgba(238, 231, 216, .12);
+  border-radius: 8px;
+  background: rgba(6, 7, 6, .72);
+}
+
+.beat-block {
+  border-radius: 3px;
+  background: #9a3a36;
+  opacity: .32;
+  transition: opacity .05s linear, box-shadow .08s linear, transform .08s linear;
+}
+
+.beat-block:nth-child(1) { background: #641a1e; }
+.beat-block:nth-child(2) { background: #762023; }
+.beat-block:nth-child(3) { background: #892729; }
+.beat-block:nth-child(4) { background: #9d312f; }
+.beat-block:nth-child(5) { background: #b13f35; }
+.beat-block:nth-child(6) { background: #c5503c; }
+.beat-block:nth-child(7) { background: #d36446; }
+.beat-block:nth-child(8) { background: #df7951; }
+.beat-block:nth-child(9) { background: #e89360; }
+.beat-block:nth-child(10) { background: #efb178; }
+
+.beat-block.is-lit {
+  opacity: 1;
+  box-shadow: 0 0 12px rgba(238, 187, 96, .45);
+  transform: scaleY(1.08);
+}
+
+body.pat-effects-on .beat-block {
+  background: #8a642c;
+}
+
+body.pat-effects-on .beat-block:nth-child(1) { background: #604018; }
+body.pat-effects-on .beat-block:nth-child(2) { background: #6f4c1e; }
+body.pat-effects-on .beat-block:nth-child(3) { background: #805a24; }
+body.pat-effects-on .beat-block:nth-child(4) { background: #91682b; }
+body.pat-effects-on .beat-block:nth-child(5) { background: #a57832; }
+body.pat-effects-on .beat-block:nth-child(6) { background: #b9893d; }
+body.pat-effects-on .beat-block:nth-child(7) { background: #c99b4b; }
+body.pat-effects-on .beat-block:nth-child(8) { background: #d9ad5c; }
+body.pat-effects-on .beat-block:nth-child(9) { background: #e6bf70; }
+body.pat-effects-on .beat-block:nth-child(10) { background: #f4d995; }
+
+.beat-sweep {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(100% - 6px);
+  border-right: 2px solid rgba(255, 246, 220, .9);
+  background: linear-gradient(90deg, transparent, rgba(255, 238, 198, .24));
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+
+/* Sound setting and reduced-motion fallback */
+
+.sound-ready-indicator {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--safe);
+}

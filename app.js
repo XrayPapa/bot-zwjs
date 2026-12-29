@@ -112,9 +112,10 @@
   };
   let profileError = "missing";
   let timer = null;
-  let beatHandle = null;
+  let beatEngine = null;
   let executionSnapshot = null;
   let drawing = false;
+  let ceremonyRunning = false;
   let toastTimer = null;
   let cloudSaveTimer = null;
   let activeSheetMode = "";
@@ -168,6 +169,18 @@
     sheetTitle: $("sheetTitle"),
     sheetBody: $("sheetBody"),
     pageTransition: $("pageTransition"),
+    launchRitual: $("launchRitual"),
+    ritualMark: $("ritualMark"),
+    ritualKicker: $("ritualKicker"),
+    ritualTitle: $("ritualTitle"),
+    ritualXpid: $("ritualXpid"),
+    ritualLevel: $("ritualLevel"),
+    ritualPat: $("ritualPat"),
+    ritualMessage: $("ritualMessage"),
+    ritualEnterBtn: $("ritualEnterBtn"),
+    ritualEnterText: $("ritualEnterText"),
+    sealCeremony: $("sealCeremony"),
+    sealBurst: $("sealBurst"),
     modalLayer: $("modalLayer"),
     modalMark: $("modalMark"),
     modalKicker: $("modalKicker"),
@@ -214,6 +227,11 @@
       if (tg.setBackgroundColor) tg.setBackgroundColor("#0c0d0c");
       if (tg.setBottomBarColor) tg.setBottomBarColor("#11110f");
       tg.disableVerticalSwipes && tg.disableVerticalSwipes();
+      if (tg.onEvent) {
+        tg.onEvent("activated", () => {
+          SoundEngine.unlock();
+        });
+      }
     } catch (error) {
       console.warn("Telegram Mini App initialization:", error);
     }
@@ -356,31 +374,155 @@
     }
   }
 
-  function playTone(frequency = 420, duration = 0.09, type = "sine", volume = 0.035) {
-    if (!state.sound) return;
-    try {
-      const AudioCtor = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtor) return;
-      if (!playTone.context) playTone.context = new AudioCtor();
-      const context = playTone.context;
-      if (context.state === "suspended") context.resume().catch(() => {});
+  const SoundEngine = {
+    context: null,
+    master: null,
+    compressor: null,
+    noiseBuffer: null,
+
+    ensure() {
+      if (this.context) return this.context;
+      try {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) return null;
+        this.context = new AudioCtor();
+        this.master = this.context.createGain();
+        this.master.gain.value = 0.82;
+        this.compressor = this.context.createDynamicsCompressor();
+        this.compressor.threshold.value = -18;
+        this.compressor.knee.value = 16;
+        this.compressor.ratio.value = 5;
+        this.compressor.attack.value = 0.004;
+        this.compressor.release.value = 0.18;
+        this.master.connect(this.compressor);
+        this.compressor.connect(this.context.destination);
+        this.context.addEventListener("statechange", () => {
+          if (this.context && ["suspended", "interrupted"].includes(this.context.state)) {
+            this.resume();
+          }
+        });
+        const length = Math.max(1, Math.floor(this.context.sampleRate * 0.28));
+        this.noiseBuffer = this.context.createBuffer(1, length, this.context.sampleRate);
+        const channel = this.noiseBuffer.getChannelData(0);
+        for (let index = 0; index < length; index += 1) {
+          channel[index] = (Math.random() * 2 - 1) * (1 - index / length);
+        }
+      } catch (error) {
+        console.warn("Audio initialization failed:", error);
+        this.context = null;
+      }
+      return this.context;
+    },
+
+    unlock() {
+      const context = this.ensure();
+      return this.resume() && context;
+    },
+
+    resume() {
+      const context = this.ensure();
+      if (!context) return false;
+      if (context.state !== "running") {
+        context.resume().catch(() => {});
+      }
+      return true;
+    },
+
+    tone(frequency, duration = 0.09, type = "sine", volume = 0.05, delay = 0, endRatio = 0.72) {
+      if (!state.sound || !this.resume()) return;
+      const context = this.context;
+      const start = context.currentTime + delay;
       const oscillator = context.createOscillator();
       const gain = context.createGain();
       oscillator.type = type;
-      oscillator.frequency.setValueAtTime(frequency, context.currentTime);
+      oscillator.frequency.setValueAtTime(Math.max(20, frequency), start);
       oscillator.frequency.exponentialRampToValueAtTime(
-        Math.max(70, frequency * 0.72),
-        context.currentTime + duration
+        Math.max(20, frequency * endRatio),
+        start + duration
       );
-      gain.gain.setValueAtTime(volume, context.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + duration);
+      gain.gain.setValueAtTime(Math.max(0.0001, volume), start);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
       oscillator.connect(gain);
-      gain.connect(context.destination);
-      oscillator.start();
-      oscillator.stop(context.currentTime + duration);
-    } catch (_) {
-      // Audio is optional.
-    }
+      gain.connect(this.master);
+      oscillator.start(start);
+      oscillator.stop(start + duration);
+    },
+
+    noise(duration = 0.07, volume = 0.08, delay = 0) {
+      if (!state.sound || !this.resume() || !this.noiseBuffer) return;
+      const context = this.context;
+      const start = context.currentTime + delay;
+      const source = context.createBufferSource();
+      const filter = context.createBiquadFilter();
+      const gain = context.createGain();
+      source.buffer = this.noiseBuffer;
+      filter.type = "bandpass";
+      filter.frequency.value = 1400;
+      filter.Q.value = 0.8;
+      gain.gain.setValueAtTime(volume, start);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.master);
+      source.start(start, 0, duration);
+    },
+
+    beat(bpm, isPat = false) {
+      const lite = Math.min(1, Math.max(0, (Number(bpm) - 60) / 160));
+      const base = 430 + lite * 260;
+      this.tone(base, 0.055, "square", 0.09, 0, 0.84);
+      this.tone(base * 1.5, 0.04, "sine", isPat ? 0.07 : 0.045, 0.006, 0.92);
+      this.noise(0.025, 0.028);
+    },
+
+    countdownTick(remaining) {
+      const urgent = remaining <= 3;
+      const finalTick = remaining <= 10;
+      this.tone(
+        urgent ? 1040 : finalTick ? 880 : 740,
+        urgent ? 0.095 : 0.065,
+        urgent ? "square" : "sine",
+        urgent ? 0.16 : finalTick ? 0.11 : 0.075,
+        0,
+        0.82
+      );
+      if (urgent) {
+        this.tone(1560, 0.055, "sine", 0.08, 0.035, 0.94);
+      }
+    },
+
+    complete(isPat = false) {
+      this.noise(0.085, 0.2);
+      this.tone(92, 0.24, "sine", 0.34, 0, 0.42);
+      this.tone(52, 0.19, "triangle", 0.28, 0.012, 0.55);
+      this.tone(523.25, 0.17, "sine", 0.11, 0.04, 0.92);
+      this.tone(659.25, 0.22, "sine", 0.1, 0.09, 0.92);
+      if (isPat) {
+        this.tone(987.77, 0.34, "sine", 0.11, 0.13, 0.96);
+        this.tone(1318.51, 0.36, "sine", 0.08, 0.17, 0.96);
+      }
+    },
+
+    drawLock(isPat = false) {
+      this.noise(0.045, 0.12);
+      this.tone(260, 0.12, "triangle", 0.18, 0, 0.5);
+      this.tone(620, 0.15, "sine", 0.12, 0.035, 0.9);
+      if (isPat) this.tone(930, 0.2, "sine", 0.11, 0.08, 0.96);
+    },
+
+    ritual(isPat = false) {
+      this.tone(392, 0.22, "triangle", 0.15, 0, 0.82);
+      this.tone(523.25, 0.26, "sine", 0.13, 0.08, 0.9);
+      if (isPat) {
+        this.tone(659.25, 0.3, "sine", 0.13, 0.15, 0.96);
+        this.tone(987.77, 0.42, "sine", 0.13, 0.23, 0.97);
+        this.tone(1318.51, 0.48, "sine", 0.1, 0.31, 0.98);
+      }
+    },
+  };
+
+  function playTone(frequency = 420, duration = 0.09, type = "sine", volume = 0.07) {
+    SoundEngine.tone(frequency, duration, type, volume);
   }
 
   function showToast(message, duration = 1800) {
@@ -726,26 +868,107 @@
   }
 
   function stopBeat() {
-    if (beatHandle) window.clearInterval(beatHandle);
-    beatHandle = null;
-    const beatDot = $("beatDot");
-    if (beatDot) beatDot.classList.remove("is-beat");
+    if (beatEngine) window.cancelAnimationFrame(beatEngine.frame);
+    beatEngine = null;
   }
 
-  function startBeat(bpm) {
+  function randomUnit() {
+    if (window.crypto && window.crypto.getRandomValues) {
+      const value = new Uint32Array(1);
+      window.crypto.getRandomValues(value);
+      return value[0] / 0x100000000;
+    }
+    return Math.random();
+  }
+
+  function randomBetween(minimum, maximum) {
+    return minimum + (maximum - minimum) * randomUnit();
+  }
+
+  function startBeat(initialBpm) {
     stopBeat();
-    const safeBpm = Math.max(30, Math.min(210, Number(bpm) || 80));
-    const interval = 60000 / safeBpm;
-    const pulse = () => {
-      const beatDot = $("beatDot");
-      if (!beatDot) return;
-      beatDot.classList.remove("is-beat");
-      void beatDot.offsetWidth;
-      beatDot.classList.add("is-beat");
-      playTone(420, 0.035, "square", 0.012);
+    const blocks = Array.from(document.querySelectorAll(".beat-block"));
+    const sweep = $("beatSweep");
+    const tempoValue = $("tempoValue");
+    const tempoStatus = $("tempoStatus");
+    const now = performance.now();
+    const initial = Math.max(60, Math.min(220, Number(initialBpm) || 80));
+    beatEngine = {
+      frame: 0,
+      currentBpm: initial,
+      fromBpm: initial,
+      targetBpm: initial,
+      transitionStart: now,
+      transitionDuration: 1,
+      nextChangeAt: now + randomBetween(3000, 6000),
+      lastTime: now,
+      phase: 0,
+      lastLit: -1,
+      statusUntil: 0,
     };
-    pulse();
-    beatHandle = window.setInterval(pulse, interval);
+    if (tempoValue) tempoValue.textContent = String(Math.round(initial));
+    if (tempoStatus) tempoStatus.textContent = "3–6 秒后随机变奏 · 60–220 BPM";
+
+    const chooseNewTempo = (timeNow) => {
+      if (!beatEngine) return;
+      let target = 60 + safeRandomIndex(161);
+      for (let attempt = 0; attempt < 6 && Math.abs(target - beatEngine.currentBpm) < 15; attempt += 1) {
+        target = 60 + safeRandomIndex(161);
+      }
+      beatEngine.fromBpm = beatEngine.currentBpm;
+      beatEngine.targetBpm = target;
+      beatEngine.transitionStart = timeNow;
+      beatEngine.transitionDuration = randomBetween(900, 1800);
+      beatEngine.nextChangeAt = timeNow + randomBetween(3000, 6000);
+      beatEngine.statusUntil = beatEngine.transitionStart + beatEngine.transitionDuration;
+      if (tempoStatus) tempoStatus.textContent = `正在变奏 → ${target} BPM`;
+    };
+
+    const renderBeat = () => {
+      if (!beatEngine) return;
+      const timeNow = performance.now();
+      if (timeNow >= beatEngine.nextChangeAt) chooseNewTempo(timeNow);
+
+      const transitionProgress = Math.max(
+        0,
+        Math.min(1, (timeNow - beatEngine.transitionStart) / beatEngine.transitionDuration)
+      );
+      const eased =
+        transitionProgress < 0.5
+          ? 4 * transitionProgress ** 3
+          : 1 - ((-2 * transitionProgress + 2) ** 3) / 2;
+      beatEngine.currentBpm =
+        beatEngine.fromBpm +
+        (beatEngine.targetBpm - beatEngine.fromBpm) * eased;
+
+      if (timeNow >= beatEngine.statusUntil && tempoStatus) {
+        const waitSeconds = Math.max(0, (beatEngine.nextChangeAt - timeNow) / 1000);
+        tempoStatus.textContent = `${waitSeconds.toFixed(1)} 秒后再次变奏`;
+      }
+      if (tempoValue) tempoValue.textContent = String(Math.round(beatEngine.currentBpm));
+
+      const deltaSeconds = Math.min(0.08, (timeNow - beatEngine.lastTime) / 1000);
+      beatEngine.lastTime = timeNow;
+      beatEngine.phase += deltaSeconds * (beatEngine.currentBpm / 60);
+      if (beatEngine.phase >= 1) {
+        beatEngine.phase %= 1;
+        SoundEngine.beat(
+          beatEngine.currentBpm,
+          playerProfile.verified && playerProfile.pat
+        );
+      }
+
+      if (sweep) sweep.style.transform = `scaleX(${Math.max(0, Math.min(1, beatEngine.phase))})`;
+      const lit = Math.min(blocks.length, Math.floor(beatEngine.phase * blocks.length) + 1);
+      if (lit !== beatEngine.lastLit) {
+        blocks.forEach((block, index) => block.classList.toggle("is-lit", index < lit));
+        beatEngine.lastLit = lit;
+      }
+      beatEngine.frame = window.requestAnimationFrame(renderBeat);
+    };
+
+    SoundEngine.beat(initial, playerProfile.verified && playerProfile.pat);
+    beatEngine.frame = window.requestAnimationFrame(renderBeat);
   }
 
   function stopTimer(keepPaused = false) {
@@ -783,11 +1006,20 @@
       handle: null,
     };
     const onDone = config.onDone;
+    let lastTickSecond = null;
     const update = () => {
       if (!timer) return;
       const remaining = Math.max(0, Math.ceil((timer.deadline - Date.now()) / 1000));
       timer.remaining = remaining;
       updateTimerUI(remaining, timer.total, timer.purpose);
+      if (
+        timer.purpose !== "repent" &&
+        remaining > 0 &&
+        remaining !== lastTickSecond
+      ) {
+        lastTickSecond = remaining;
+        SoundEngine.countdownTick(remaining);
+      }
       if (typeof config.onTick === "function") {
         config.onTick(remaining, timer.total);
       }
@@ -796,7 +1028,8 @@
         if (finished.handle) window.clearInterval(finished.handle);
         timer = null;
         haptic("notification", "success");
-        playTone(620, 0.16, "sine", 0.045);
+        SoundEngine.tone(720, 0.22, "sine", 0.13, 0, 0.92);
+        SoundEngine.tone(960, 0.26, "sine", 0.11, 0.09, 0.94);
         onDone(finished);
       }
     };
@@ -1108,11 +1341,19 @@
         `;
       }
       const beatPanel =
-        execType === "rhythm" || execType === "edge" || execType === "interval"
+        execType === "rhythm" || execType === "interval"
           ? `
-            <div class="beat-meter">
-              <span class="beat-dot" id="beatDot"></span>
-              <div><b>${bpm} BPM</b><small>${execType === "interval" ? "工作阶段跟随节拍，休息阶段停拍" : "跟随圆点与提示音执行"}</small></div>
+            <div class="beat-meter beat-lane-panel">
+              <div class="beat-lane-head">
+                <b><i id="tempoValue">${bpm}</i> BPM</b>
+                <small id="tempoStatus">${execType === "interval" ? "工作阶段随机变奏，休息阶段停拍" : "3–6 秒后随机变奏 · 60–220 BPM"}</small>
+              </div>
+              <div class="beat-lane" aria-hidden="true">
+                ${Array.from({ length: 10 }, (_, index) =>
+                  `<span class="beat-block" style="--block-index:${index}"></span>`
+                ).join("")}
+                <i class="beat-sweep" id="beatSweep"></i>
+              </div>
             </div>
           `
           : "";
@@ -1335,7 +1576,7 @@
             const ring = $("timerRing");
             if (ring) ring.style.setProperty("--progress", "360deg");
           }
-          if (execType === "rhythm" || execType === "edge") startBeat(bpm);
+          if (execType === "rhythm") startBeat(bpm);
           if (execType === "interval") startBeat(120);
           startTimer({
             index,
@@ -1421,7 +1662,7 @@
   }
 
   async function drawNextCell() {
-    if (drawing) return;
+    if (drawing || ceremonyRunning) return;
     if (state.won) {
       showResultSheet();
       return;
@@ -1441,15 +1682,26 @@
     drawing = true;
     state.activeIndex = -1;
     ui.drawBtn.disabled = true;
+    ui.boardWrap.classList.remove("is-scanning");
+    void ui.boardWrap.offsetWidth;
+    ui.boardWrap.classList.add("is-scanning");
     haptic("impact", "light");
-    playTone(260, 0.07, "square", 0.025);
+    SoundEngine.tone(240, 0.09, "triangle", 0.09, 0, 0.7);
     const steps = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 10;
     let last = -1;
     for (let step = 0; step < steps; step += 1) {
       last = available[safeRandomIndex(available.length)];
       state.activeIndex = last;
       renderBoard();
-      await sleep(step < steps - 2 ? 62 : 105);
+      SoundEngine.tone(
+        300 + step * 34,
+        0.04,
+        "square",
+        0.045 + step * 0.006,
+        0,
+        0.86
+      );
+      await sleep(step < steps - 2 ? 54 : 86);
     }
     drawing = false;
     const finalIndex = available[safeRandomIndex(available.length)];
@@ -1459,9 +1711,10 @@
     renderAll();
     const cell = ui.board.querySelector(`[data-index="${finalIndex}"]`);
     if (cell) cell.classList.add("is-special-hit");
+    ui.boardWrap.classList.remove("is-scanning");
     haptic("impact", "medium");
-    playTone(430, 0.13, "sine", 0.04);
-    await sleep(320);
+    SoundEngine.drawLock(playerProfile.verified && playerProfile.pat);
+    await sleep(360);
     ui.drawBtn.disabled = false;
     renderControls();
     renderTaskSheet(finalIndex);
@@ -1630,11 +1883,48 @@
     }
   }
 
-  function resolveCell(index, status, options = {}) {
-    if (index < 0 || state.cells[index] !== 0) return;
+  async function resolveCell(index, status, options = {}) {
+    if (index < 0 || state.cells[index] !== 0 || ceremonyRunning) return;
+    ceremonyRunning = true;
     stopTimer(false);
     executionSnapshot = null;
     const task = TASKS[index];
+    const cell = ui.board.querySelector(`[data-index="${index}"]`);
+    const isPat = playerProfile.verified && playerProfile.pat;
+    const sheet = $("sheet");
+    if (sheet) sheet.classList.add("is-closing");
+    await sleep(160);
+    ui.sheetLayer.hidden = true;
+    if (sheet) sheet.classList.remove("is-closing");
+    activeSheetMode = "";
+    if (cell) cell.classList.add("is-sealing");
+
+    let ceremonyMark = "赎";
+    if (status === 1) {
+      ceremonyMark = (KIND_META[task && task.kind] || KIND_META.task).done;
+    } else {
+      ceremonyMark =
+        (SKIP_META[options.skipKind || "repent"] || SKIP_META.repent).mark;
+    }
+    ui.sealBurst.textContent = ceremonyMark;
+    ui.sealCeremony.classList.toggle("is-skip", status !== 1);
+    ui.sealCeremony.hidden = false;
+    ui.sealCeremony.classList.remove("is-running");
+    void ui.sealCeremony.offsetWidth;
+    ui.sealCeremony.classList.add("is-running");
+
+    await sleep(status === 1 ? 390 : 240);
+    if (status === 1) {
+      SoundEngine.complete(isPat);
+      haptic("impact", isPat ? "heavy" : "medium");
+      window.setTimeout(() => haptic("notification", "success"), isPat ? 130 : 90);
+      if (isPat) window.setTimeout(() => haptic("impact", "medium"), 230);
+    } else {
+      SoundEngine.tone(190, 0.18, "triangle", 0.16, 0, 0.5);
+      SoundEngine.noise(0.08, 0.11);
+      haptic("notification", "warning");
+    }
+
     state.cells[index] = status;
     state.activeIndex = -1;
     state.paused = null;
@@ -1655,10 +1945,12 @@
     checkLineBonus();
     renderAll();
     saveState(true);
-    haptic("notification", status === 1 ? "success" : "warning");
-    playTone(status === 1 ? 560 : 260, 0.15, status === 1 ? "sine" : "triangle", 0.04);
-    ui.sheetLayer.hidden = true;
-    activeSheetMode = "";
+
+    await sleep(status === 1 ? (isPat ? 620 : 430) : 260);
+    if (cell) cell.classList.remove("is-sealing");
+    ui.sealCeremony.classList.remove("is-running");
+    ui.sealCeremony.hidden = true;
+    ceremonyRunning = false;
 
     const lines = getLineState();
     if (lines.win) {
@@ -1666,14 +1958,14 @@
       state.finishedAt = Date.now();
       renderAll();
       saveState(true);
-      window.setTimeout(showResultSheet, 500);
+      window.setTimeout(showResultSheet, isPat ? 1150 : 850);
     } else {
       renderControls();
       window.setTimeout(() => {
         if (!ui.sheetLayer.hidden || !ui.modalLayer.hidden) return;
         const next = state.cells.filter((value) => value === 0).length;
         if (next) showToast(status === 1 ? "任务已盖章，继续抽取下一格" : "本格已记录为跳过");
-      }, 320);
+      }, 260);
     }
   }
 
@@ -1957,7 +2249,46 @@
     }
   }
 
+  function ritualAlreadySeen() {
+    try {
+      return window.sessionStorage.getItem("niumiu_launch_ritual_v2") === "1";
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function markRitualSeen() {
+    try {
+      window.sessionStorage.setItem("niumiu_launch_ritual_v2", "1");
+    } catch (_) {
+      // A storage failure only means the welcome may appear again.
+    }
+  }
+
+  function prepareLaunchRitual() {
+    const isPat = playerProfile.verified && playerProfile.pat;
+    ui.ritualMark.textContent = isPat ? "✪" : "XP";
+    ui.ritualKicker.textContent = isPat ? "永恒者频道已开启" : "Bot 授权完成";
+    ui.ritualTitle.textContent = isPat
+      ? `欢迎回来，${playerProfile.name || "永恒者"}`
+      : "身份核验通过";
+    ui.ritualXpid.textContent = `XP-${playerProfile.xpid}${isPat ? " ✪" : ""}`;
+    ui.ritualLevel.textContent = `LV${playerProfile.lv}`;
+    ui.ritualPat.textContent = isPat ? "PAT · 永恒者" : "普通玩家";
+    ui.ritualMessage.textContent = isPat
+      ? "谢谢你曾经支持 XrayPapaGame。\n本次进入忏悔录，永恒者专属金印、星辉、金色救赎线与特别欢迎仪式已经开启。\n这些特权只改变视觉，不影响抽格概率、任务内容、特别许可或通关规则。"
+      : "你正通过 Telegram XrayPapaGame_bot 的游戏入口进入。\n这款游戏由 XrayPapa 制作；身份、等级和 PAT 状态已由 Bot 票据完成核验。";
+    ui.ritualEnterText.textContent = isPat
+      ? "以永恒者身份进入"
+      : "进入忏悔录";
+  }
+
   function bindEvents() {
+    document.addEventListener(
+      "pointerdown",
+      () => SoundEngine.unlock(),
+      { capture: true, passive: true }
+    );
     const checks = [ui.adultCheck, ui.consentCheck, ui.privacyCheck];
     const syncConsent = () => {
       ui.enterBtn.disabled = !checks.every((checkbox) => checkbox.checked);
@@ -1969,6 +2300,19 @@
       playTone(320, 0.12, "triangle", 0.03);
       renderAll();
       showScreen("home");
+    });
+    ui.ritualEnterBtn.addEventListener("click", () => {
+      markRitualSeen();
+      ui.launchRitual.hidden = true;
+      ui.consent.hidden = false;
+      if (playerProfile.verified && playerProfile.pat) {
+        haptic("impact", "heavy");
+        window.setTimeout(() => haptic("notification", "success"), 110);
+        SoundEngine.ritual(true);
+      } else {
+        haptic("impact", "medium");
+        SoundEngine.ritual(false);
+      }
     });
     ui.startBtn.addEventListener("click", startOrResumeGame);
     ui.rulesBtn.addEventListener("click", openRulesSheet);
@@ -2017,6 +2361,7 @@
         stopTimer(true);
         saveState();
       }
+      if (!document.hidden) SoundEngine.resume();
     });
 
     window.addEventListener("pagehide", () => {
@@ -2032,6 +2377,7 @@
     ui.consent.hidden = !authorized;
     ui.home.hidden = true;
     ui.game.hidden = true;
+    ui.launchRitual.hidden = true;
     if (!authorized) {
       const reasons = {
         missing:
@@ -2050,6 +2396,12 @@
       ui.authReason.textContent =
         reasons[profileError] || reasons.signature_invalid;
       window.scrollTo({ top: 0, behavior: "auto" });
+      return;
+    }
+    if (!ritualAlreadySeen()) {
+      ui.consent.hidden = true;
+      prepareLaunchRitual();
+      ui.launchRitual.hidden = false;
     }
   }
 
