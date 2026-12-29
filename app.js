@@ -232,9 +232,12 @@
           SoundEngine.unlock();
         });
         tg.onEvent("fullscreenChanged", syncFullscreenClass);
+        tg.onEvent("safeAreaChanged", syncTelegramInsets);
+        tg.onEvent("contentSafeAreaChanged", syncTelegramInsets);
         tg.onEvent("fullscreenFailed", () => {
           document.body.classList.remove("is-fullscreen");
           tg.expand();
+          syncTelegramInsets();
         });
       }
     } catch (error) {
@@ -248,6 +251,47 @@
   function syncFullscreenClass() {
     const active = Boolean(inTelegram && tg && tg.isFullscreen);
     document.body.classList.toggle("is-fullscreen", active);
+    syncTelegramInsets();
+  }
+
+  function insetValue(source, side) {
+    const value = source && Number(source[side]);
+    return Number.isFinite(value) ? Math.max(0, value) : 0;
+  }
+
+  function syncTelegramInsets() {
+    if (!inTelegram || !tg || !document.documentElement) return;
+    const safe = tg.safeAreaInset || {};
+    const content = tg.contentSafeAreaInset || {};
+    const mobile = ["android", "ios", "ipados"].includes(String(tg.platform || ""));
+    const fallbackTop =
+      tg.isFullscreen &&
+      mobile &&
+      !tg.contentSafeAreaInset
+        ? 48
+        : 0;
+    const top = Math.max(
+      insetValue(safe, "top"),
+      insetValue(content, "top"),
+      fallbackTop
+    );
+    const right = Math.max(
+      insetValue(safe, "right"),
+      insetValue(content, "right")
+    );
+    const bottom = Math.max(
+      insetValue(safe, "bottom"),
+      insetValue(content, "bottom")
+    );
+    const left = Math.max(
+      insetValue(safe, "left"),
+      insetValue(content, "left")
+    );
+    const root = document.documentElement.style;
+    root.setProperty("--app-safe-top", `${top}px`);
+    root.setProperty("--app-safe-right", `${right}px`);
+    root.setProperty("--app-safe-bottom", `${bottom}px`);
+    root.setProperty("--app-safe-left", `${left}px`);
   }
 
   function requestImmersiveMode(reportFailure = false) {
@@ -264,10 +308,14 @@
       const result = tg.requestFullscreen();
       if (result && typeof result.then === "function") {
         result
-          .then(syncFullscreenClass)
+          .then(() => {
+            syncFullscreenClass();
+            window.setTimeout(syncTelegramInsets, 120);
+          })
           .catch(() => {
             document.body.classList.remove("is-fullscreen");
             tg.expand();
+            syncTelegramInsets();
             if (reportFailure) showToast("全屏切换失败，已保持当前显示模式");
           });
       }

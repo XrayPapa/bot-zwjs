@@ -86,10 +86,10 @@ input:focus-visible + .custom-check {
   min-height: 100dvh;
   margin: 0 auto;
   padding:
-    max(14px, env(safe-area-inset-top))
-    max(14px, env(safe-area-inset-right))
-    max(20px, env(safe-area-inset-bottom))
-    max(14px, env(safe-area-inset-left));
+    max(14px, env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px), var(--tg-content-safe-area-inset-top, 0px), var(--app-safe-top, 0px))
+    max(14px, env(safe-area-inset-right, 0px), var(--tg-safe-area-inset-right, 0px), var(--tg-content-safe-area-inset-right, 0px), var(--app-safe-right, 0px))
+    max(20px, env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px), var(--tg-content-safe-area-inset-bottom, 0px), var(--app-safe-bottom, 0px))
+    max(14px, env(safe-area-inset-left, 0px), var(--tg-safe-area-inset-left, 0px), var(--tg-content-safe-area-inset-left, 0px), var(--app-safe-left, 0px));
   transition: opacity .24s ease, transform .24s ease;
 }
 
@@ -3366,12 +3366,50 @@ body.is-fullscreen {
 
 body.is-fullscreen .app-shell {
   min-height: 100dvh;
-  padding-top: max(8px, env(safe-area-inset-top));
-  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  padding-top: calc(max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px), var(--tg-content-safe-area-inset-top, 0px), var(--app-safe-top, 0px)) + 4px);
+  padding-right: max(12px, env(safe-area-inset-right, 0px), var(--tg-safe-area-inset-right, 0px), var(--tg-content-safe-area-inset-right, 0px), var(--app-safe-right, 0px));
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px), var(--tg-content-safe-area-inset-bottom, 0px), var(--app-safe-bottom, 0px));
+  padding-left: max(12px, env(safe-area-inset-left, 0px), var(--tg-safe-area-inset-left, 0px), var(--tg-content-safe-area-inset-left, 0px), var(--app-safe-left, 0px));
 }
 
 body.is-fullscreen .topbar {
+  min-height: 42px;
   margin-bottom: 7px;
+}
+
+body.is-fullscreen .brand-seal {
+  width: 34px;
+  height: 34px;
+  flex-basis: 34px;
+  border-radius: 7px;
+  font-size: 9px;
+}
+
+body.is-fullscreen .brand-copy span {
+  font-size: 8px;
+}
+
+body.is-fullscreen .brand-copy strong {
+  font-size: 14px;
+}
+
+body.is-fullscreen .brand-copy strong i {
+  font-size: 9px;
+}
+
+body.is-fullscreen .channel-chip {
+  max-width: 138px;
+  padding: 6px 8px;
+}
+
+body.is-fullscreen .channel-chip small {
+  display: none;
+}
+
+body.is-fullscreen .channel-chip b {
+  max-width: 112px;
+  margin-top: 0;
+  font-size: 9px;
 }
 
 body.is-fullscreen .identity-strip {
@@ -3379,6 +3417,6 @@ body.is-fullscreen .identity-strip {
 }
 
 body.is-fullscreen .launch-ritual {
-  padding-top: max(12px, env(safe-area-inset-top));
-  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  padding-top: calc(max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px), var(--tg-content-safe-area-inset-top, 0px), var(--app-safe-top, 0px)) + 8px);
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px), var(--tg-content-safe-area-inset-bottom, 0px), var(--app-safe-bottom, 0px));
 }
