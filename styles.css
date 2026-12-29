@@ -3226,6 +3226,54 @@ body.pat-effects-on .rhythm-guide {
 .rhythm-tick.t2 { left: 50%; }
 .rhythm-tick.t3 { left: 75%; }
 
+.rhythm-notes {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+}
+
+.rhythm-note {
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  display: block;
+  width: 24px;
+  height: 24px;
+  border: 2px solid rgba(255, 215, 185, .82);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 28%, #fff2da 0 10%, transparent 18%),
+    radial-gradient(circle, #d95c49 0 34%, #94282c 72%);
+  box-shadow: 0 0 10px rgba(222, 79, 61, .56), inset 0 0 6px rgba(255, 238, 208, .42);
+  transform: translate3d(0, -50%, 0);
+  will-change: transform, opacity;
+}
+
+.rhythm-note.is-lead {
+  border-color: #fff1d4;
+  background:
+    radial-gradient(circle at 35% 28%, #fff9e8 0 11%, transparent 19%),
+    radial-gradient(circle, #ef845e 0 36%, #b63234 74%);
+  box-shadow: 0 0 18px rgba(245, 115, 79, .88), inset 0 0 8px rgba(255, 245, 219, .68);
+}
+
+body.pat-effects-on .rhythm-note {
+  border-color: rgba(255, 235, 183, .86);
+  background:
+    radial-gradient(circle at 35% 28%, #fff9df 0 10%, transparent 18%),
+    radial-gradient(circle, #d9a943 0 34%, #8d5e19 72%);
+  box-shadow: 0 0 11px rgba(233, 188, 86, .66), inset 0 0 6px rgba(255, 245, 211, .52);
+}
+
+body.pat-effects-on .rhythm-note.is-lead {
+  border-color: #fff3c7;
+  background:
+    radial-gradient(circle at 35% 28%, #fffbe8 0 11%, transparent 19%),
+    radial-gradient(circle, #f1c96b 0 36%, #a56e1e 74%);
+  box-shadow: 0 0 21px rgba(250, 210, 112, .94), inset 0 0 8px rgba(255, 248, 220, .72);
+}
+
 .rhythm-orb {
   position: absolute;
   top: 50%;
@@ -3259,6 +3307,7 @@ body.pat-effects-on .rhythm-orb {
 
 .rhythm-target {
   position: absolute;
+  z-index: 3;
   top: 50%;
   right: 8px;
   display: block;

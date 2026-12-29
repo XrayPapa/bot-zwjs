@@ -873,13 +873,12 @@
       (beatEngine.timers || []).forEach((timerId) => window.clearTimeout(timerId));
     }
     beatEngine = null;
-    const orb = $("rhythmOrb");
-    const next = $("rhythmNext");
     const target = $("rhythmTarget");
-    if (orb) orb.style.transform = "translate3d(0, -50%, 0)";
-    if (next) next.style.opacity = "0";
+    const notesLayer = $("rhythmNotes");
+    if (notesLayer) notesLayer.innerHTML = "";
     if (target) {
       target.style.transform = "translateY(-50%) scale(.92)";
+      target.style.boxShadow = "";
       target.classList.remove("is-hit");
     }
   }
@@ -900,8 +899,7 @@
   function startBeat(initialBpm) {
     stopBeat();
     const lane = $("rhythmLane");
-    const orb = $("rhythmOrb");
-    const nextOrb = $("rhythmNext");
+    const notesLayer = $("rhythmNotes");
     const target = $("rhythmTarget");
     const tempoValue = $("tempoValue");
     const tempoStatus = $("tempoStatus");
@@ -920,11 +918,19 @@
       statusUntil: 0,
       timers: [],
       lastHaptic: 0,
+      notes: [],
     };
     if (tempoValue) tempoValue.textContent = String(Math.round(initial));
     if (tempoStatus) tempoStatus.textContent = "3–6 秒后随机变奏 · 60–220 BPM";
 
-    const triggerBeat = (timeNow) => {
+    const travelMsForBpm = (bpm) => {
+      const normalized = Math.max(0, Math.min(1, (bpm - 60) / 160));
+      return 1900 - normalized * 300;
+    };
+
+    const triggerHit = (note, timeNow) => {
+      if (note.element && note.element.isConnected) note.element.remove();
+      beatEngine.notes = beatEngine.notes.filter((item) => item !== note);
       SoundEngine.beat(
         beatEngine.currentBpm,
         playerProfile.verified && playerProfile.pat
@@ -937,6 +943,30 @@
       if (timeNow - beatEngine.lastHaptic >= 180) {
         beatEngine.lastHaptic = timeNow;
         haptic("selection");
+      }
+    };
+
+    const spawnNote = (hitAt, travelMs, timeNow) => {
+      if (!notesLayer || !beatEngine) return;
+      const element = document.createElement("i");
+      element.className = "rhythm-note";
+      notesLayer.appendChild(element);
+      beatEngine.notes.push({
+        element,
+        hitAt,
+        travelMs,
+        spawnAt: hitAt - travelMs,
+      });
+    };
+
+    const seedInitialNotes = () => {
+      const period = 60000 / initial;
+      const travel = travelMsForBpm(initial);
+      spawnNote(now + travel, travel, now);
+      for (let step = 1; step <= 16; step += 1) {
+        const hitAt = now + travel - step * period;
+        if (hitAt - now < 420) break;
+        spawnNote(hitAt, travel, now);
       }
     };
 
@@ -983,19 +1013,34 @@
       beatEngine.phase += deltaSeconds * (beatEngine.currentBpm / 60);
       if (beatEngine.phase >= 1) {
         beatEngine.phase %= 1;
-        triggerBeat(timeNow);
+        const travel = travelMsForBpm(beatEngine.currentBpm);
+        spawnNote(timeNow + travel, travel, timeNow);
       }
 
-      const phase = Math.max(0, Math.min(1, beatEngine.phase));
       const distance = lane ? Math.max(0, lane.clientWidth - 42) : 0;
-      if (orb) {
-        orb.style.transform = `translate3d(${(phase * distance).toFixed(1)}px, -50%, 0)`;
+      let leadNote = null;
+      let leadProgress = 0;
+      for (const note of [...beatEngine.notes]) {
+        const progress = (timeNow - note.spawnAt) / note.travelMs;
+        if (progress >= 1) {
+          triggerHit(note, timeNow);
+          continue;
+        }
+        const clamped = Math.max(0, progress);
+        if (note.element && note.element.isConnected) {
+          note.element.style.transform = `translate3d(${(clamped * distance).toFixed(1)}px, -50%, 0) scale(${(0.88 + clamped * 0.16).toFixed(3)})`;
+          note.element.style.opacity = String(0.42 + clamped * 0.58);
+        }
+        if (clamped > leadProgress) {
+          leadProgress = clamped;
+          leadNote = note;
+        }
       }
-      if (nextOrb) {
-        const nextProgress = phase > 0.68 ? (phase - 0.68) / 0.32 : 0;
-        nextOrb.style.opacity = String(Math.min(0.75, nextProgress * 0.75));
-        nextOrb.style.transform = `translate3d(${Math.max(0, nextProgress * 8).toFixed(1)}px, -50%, 0) scale(${(0.82 + nextProgress * 0.18).toFixed(3)})`;
+      for (const note of beatEngine.notes) {
+        if (note.element) note.element.classList.toggle("is-lead", note === leadNote);
       }
+
+      const phase = leadNote ? leadProgress : 0;
       if (target) {
         target.style.transform = `translateY(-50%) scale(${(0.92 + phase * 0.14).toFixed(3)})`;
         target.style.boxShadow = `0 0 ${(7 + phase * 15).toFixed(1)}px rgba(213, 72, 64, ${(0.16 + phase * 0.34).toFixed(2)})`;
@@ -1003,7 +1048,7 @@
       beatEngine.frame = window.requestAnimationFrame(renderBeat);
     };
 
-    triggerBeat(now);
+    seedInitialNotes();
     beatEngine.frame = window.requestAnimationFrame(renderBeat);
   }
 
@@ -1390,8 +1435,7 @@
                 <span class="rhythm-tick t1"></span>
                 <span class="rhythm-tick t2"></span>
                 <span class="rhythm-tick t3"></span>
-                <i class="rhythm-orb next" id="rhythmNext"></i>
-                <i class="rhythm-orb" id="rhythmOrb"></i>
+                <div class="rhythm-notes" id="rhythmNotes"></div>
                 <i class="rhythm-target" id="rhythmTarget"></i>
               </div>
             </div>
