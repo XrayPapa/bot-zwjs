@@ -868,8 +868,16 @@
   }
 
   function stopBeat() {
-    if (beatEngine) window.cancelAnimationFrame(beatEngine.frame);
+    if (beatEngine) {
+      window.cancelAnimationFrame(beatEngine.frame);
+      (beatEngine.timers || []).forEach((timerId) => window.clearTimeout(timerId));
+    }
     beatEngine = null;
+    document.querySelectorAll(".pickup-bar").forEach((bar) => {
+      bar.style.height = "16%";
+    });
+    const fill = $("beatFill");
+    if (fill) fill.style.transform = "scaleX(0)";
   }
 
   function randomUnit() {
@@ -887,8 +895,8 @@
 
   function startBeat(initialBpm) {
     stopBeat();
-    const blocks = Array.from(document.querySelectorAll(".beat-block"));
-    const sweep = $("beatSweep");
+    const pickupBars = Array.from(document.querySelectorAll(".pickup-bar"));
+    const fill = $("beatFill");
     const tempoValue = $("tempoValue");
     const tempoStatus = $("tempoStatus");
     const now = performance.now();
@@ -903,11 +911,30 @@
       nextChangeAt: now + randomBetween(3000, 6000),
       lastTime: now,
       phase: 0,
-      lastLit: -1,
       statusUntil: 0,
+      timers: [],
     };
     if (tempoValue) tempoValue.textContent = String(Math.round(initial));
     if (tempoStatus) tempoStatus.textContent = "3–6 秒后随机变奏 · 60–220 BPM";
+
+    const animatePickup = () => {
+      if (!beatEngine) return;
+      pickupBars.forEach((bar, index) => {
+        const rise = window.setTimeout(() => {
+          if (!beatEngine || !bar.isConnected) return;
+          const height = 24 + Math.random() * 74;
+          bar.style.height = `${height.toFixed(1)}%`;
+          const fall = window.setTimeout(() => {
+            if (beatEngine && bar.isConnected) bar.style.height = "16%";
+          }, 95);
+          if (beatEngine) beatEngine.timers.push(fall);
+        }, index * 22);
+        if (beatEngine) beatEngine.timers.push(rise);
+      });
+      if (beatEngine.timers.length > 120) {
+        beatEngine.timers = beatEngine.timers.slice(-70);
+      }
+    };
 
     const chooseNewTempo = (timeNow) => {
       if (!beatEngine) return;
@@ -956,18 +983,17 @@
           beatEngine.currentBpm,
           playerProfile.verified && playerProfile.pat
         );
+        animatePickup();
       }
 
-      if (sweep) sweep.style.transform = `scaleX(${Math.max(0, Math.min(1, beatEngine.phase))})`;
-      const lit = Math.min(blocks.length, Math.floor(beatEngine.phase * blocks.length) + 1);
-      if (lit !== beatEngine.lastLit) {
-        blocks.forEach((block, index) => block.classList.toggle("is-lit", index < lit));
-        beatEngine.lastLit = lit;
+      if (fill) {
+        fill.style.transform = `scaleX(${Math.max(0, Math.min(1, beatEngine.phase))})`;
       }
       beatEngine.frame = window.requestAnimationFrame(renderBeat);
     };
 
     SoundEngine.beat(initial, playerProfile.verified && playerProfile.pat);
+    animatePickup();
     beatEngine.frame = window.requestAnimationFrame(renderBeat);
   }
 
@@ -1014,6 +1040,7 @@
       updateTimerUI(remaining, timer.total, timer.purpose);
       if (
         timer.purpose !== "repent" &&
+        !config.suppressCountdown &&
         remaining > 0 &&
         remaining !== lastTickSecond
       ) {
@@ -1348,11 +1375,13 @@
                 <b><i id="tempoValue">${bpm}</i> BPM</b>
                 <small id="tempoStatus">${execType === "interval" ? "工作阶段随机变奏，休息阶段停拍" : "3–6 秒后随机变奏 · 60–220 BPM"}</small>
               </div>
-              <div class="beat-lane" aria-hidden="true">
-                ${Array.from({ length: 10 }, (_, index) =>
-                  `<span class="beat-block" style="--block-index:${index}"></span>`
+              <div class="pickup-visualizer" aria-hidden="true">
+                ${Array.from({ length: 18 }, (_, index) =>
+                  `<span class="pickup-bar" style="--pickup-index:${index}"></span>`
                 ).join("")}
-                <i class="beat-sweep" id="beatSweep"></i>
+              </div>
+              <div class="beat-progress" aria-hidden="true">
+                <i id="beatFill"></i>
               </div>
             </div>
           `
@@ -1379,7 +1408,7 @@
           `
           : "";
       return `
-        <div class="timer-card">
+        <div class="timer-card${beatPanel || intervalPanel || edgePanel ? " has-aux" : ""}">
           <div class="timer-ring" id="timerRing" style="--progress:${total ? (remaining / total) * 360 : 0}deg">
             <div class="timer-ring-inner">
               <span class="timer-display" id="timerDisplay">${formatTime(remaining)}</span>
@@ -1389,10 +1418,10 @@
             <strong>${paused ? "任务已暂停" : pendingRefuge ? "避难所将生效" : execType === "edge" ? "边缘任务计时" : "任务倒计时"}</strong>
             <p>${pendingRefuge ? "开始后本任务时长减半，并消耗本局避难资格。" : needsEdgeCounter ? "倒计时是本次任务的时限；达到规定边缘次数后才可完成。" : "开始后可以收起并暂停，剩余时间会保存在本局进度中。"}</p>
           </div>
+          ${beatPanel}
+          ${intervalPanel}
+          ${edgePanel}
         </div>
-        ${beatPanel}
-        ${intervalPanel}
-        ${edgePanel}
         <div class="tag-row">
           <span class="tag safe">安全词：停</span>
           ${pendingRefuge ? '<span class="tag">避难所 −50%</span>' : ""}
@@ -1585,6 +1614,8 @@
             purpose: "task",
             echoSource: sourceIndex,
             usedRefuge: refugeUsed,
+            suppressCountdown:
+              execType === "rhythm" || execType === "interval",
             getRuntime: () => ({
               execType,
               edges,
