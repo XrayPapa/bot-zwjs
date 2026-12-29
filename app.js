@@ -2251,7 +2251,7 @@
 
   function ritualAlreadySeen() {
     try {
-      return window.sessionStorage.getItem("niumiu_launch_ritual_v2") === "1";
+      return window.sessionStorage.getItem("niumiu_launch_ritual_v3") === "1";
     } catch (_) {
       return false;
     }
@@ -2259,7 +2259,7 @@
 
   function markRitualSeen() {
     try {
-      window.sessionStorage.setItem("niumiu_launch_ritual_v2", "1");
+      window.sessionStorage.setItem("niumiu_launch_ritual_v3", "1");
     } catch (_) {
       // A storage failure only means the welcome may appear again.
     }
