@@ -180,6 +180,31 @@
 
   let telegramUser = null;
 
+  function readTelegramUser() {
+    const direct = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+    if (direct) return direct;
+
+    const sources = [];
+    if (tg && tg.initData) sources.push(tg.initData);
+    try {
+      const hash = new URLSearchParams(window.location.hash.slice(1));
+      const hashData = hash.get("tgWebAppData");
+      if (hashData) sources.push(decodeURIComponent(hashData));
+    } catch (_) {
+      // Some Telegram clients do not expose URL hash data.
+    }
+
+    for (const source of sources) {
+      try {
+        const rawUser = new URLSearchParams(source).get("user");
+        if (rawUser) return JSON.parse(rawUser);
+      } catch (_) {
+        // Continue to the signed-ticket fallback.
+      }
+    }
+    return null;
+  }
+
   function initializeTelegram() {
     if (!inTelegram) return;
     try {
@@ -193,7 +218,7 @@
       console.warn("Telegram Mini App initialization:", error);
     }
 
-    telegramUser = (tg.initDataUnsafe && tg.initDataUnsafe.user) || null;
+    telegramUser = readTelegramUser();
   }
 
   function base64ToBytes(value) {
@@ -251,8 +276,7 @@
         return { ok: false, reason: "invalid_payload" };
       }
       if (inTelegram) {
-        if (!telegramUser) return { ok: false, reason: "missing_telegram_user" };
-        if (Number(payload.uid) !== Number(telegramUser.id)) {
+        if (telegramUser && Number(payload.uid) !== Number(telegramUser.id)) {
           return { ok: false, reason: "wrong_user" };
         }
       }
@@ -1718,7 +1742,11 @@
     return {
       type: "niumiu_redemption_result",
       version: STATE_VERSION,
-      tgUserId: telegramUser ? telegramUser.id : null,
+      tgUserId: playerProfile.verified
+        ? playerProfile.uid
+        : telegramUser
+          ? telegramUser.id
+          : null,
       xpid: playerProfile.verified ? playerProfile.xpid : null,
       level: playerProfile.verified ? playerProfile.lv : null,
       pat: playerProfile.verified ? playerProfile.pat : null,
@@ -2016,8 +2044,6 @@
           "Bot 授权票据的签名校验未通过。请重新从 Bot 入口进入；如果仍然出现，请把这条提示反馈给 XrayPapa。",
         crypto_unavailable:
           "当前 Telegram 客户端不支持授权票据校验。请更新 Telegram 客户端后重新进入。",
-        missing_telegram_user:
-          "Telegram 没有提供当前用户信息。请从 XrayPapaGame_bot 的私聊入口重新打开。",
         invalid_payload:
           "Bot 授权票据内容不完整。请返回 XrayPapaGame_bot 重新进入。",
       };
