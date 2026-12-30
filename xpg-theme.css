@@ -1491,6 +1491,38 @@ body.pat-effects-on .rhythm-target.is-hit {
 }
 
 /* 棋盘页：高屏一页显示，矮屏缩小棋盘并提供纵向滚动兜底 */
+html,
+body {
+  height: var(--app-viewport-height, 100dvh);
+  min-height: 0;
+}
+
+.app-shell,
+body.is-fullscreen .app-shell {
+  height: var(--app-viewport-height, 100dvh);
+  min-height: 0;
+}
+
+.consent-screen:not([hidden]) {
+  padding-bottom: max(22px, calc(var(--app-safe-bottom, 0px) + 16px));
+  scroll-padding-bottom: 24px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.launch-ritual {
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-bottom: max(20px, calc(var(--app-safe-bottom, 0px) + 16px));
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ritual-card,
+body.pat-user .ritual-card {
+  margin-block: auto;
+}
+
 .game-screen:not([hidden]) {
   overflow-x: hidden;
   overflow-y: auto;

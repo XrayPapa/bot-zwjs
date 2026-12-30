@@ -231,12 +231,15 @@
           SoundEngine.unlock();
         });
         tg.onEvent("fullscreenChanged", syncFullscreenClass);
-        tg.onEvent("safeAreaChanged", syncTelegramInsets);
-        tg.onEvent("contentSafeAreaChanged", syncTelegramInsets);
+        tg.onEvent("viewportChanged", syncTelegramViewport);
+        tg.onEvent("safeAreaChanged", syncTelegramViewport);
+        tg.onEvent("contentSafeAreaChanged", syncTelegramViewport);
         tg.onEvent("fullscreenFailed", () => {
           document.body.classList.remove("is-fullscreen");
           tg.expand();
-          syncTelegramInsets();
+          syncTelegramViewport();
+          requestAnimationFrame(syncTelegramViewport);
+          window.setTimeout(syncTelegramViewport, 120);
         });
       }
     } catch (error) {
@@ -244,13 +247,18 @@
     }
 
     telegramUser = readTelegramUser();
+    window.addEventListener("resize", syncTelegramViewport);
+    window.addEventListener("orientationchange", syncTelegramViewport);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", syncTelegramViewport);
+    }
     syncFullscreenClass();
   }
 
   function syncFullscreenClass() {
     const active = Boolean(inTelegram && tg && tg.isFullscreen);
     document.body.classList.toggle("is-fullscreen", active);
-    syncTelegramInsets();
+    syncTelegramViewport();
   }
 
   function insetValue(source, side) {
@@ -262,9 +270,11 @@
     if (!inTelegram || !tg || !document.documentElement) return;
     const safe = tg.safeAreaInset || {};
     const content = tg.contentSafeAreaInset || {};
-    const mobile = ["android", "ios", "ipados"].includes(String(tg.platform || ""));
-    const fallbackTop =
-      tg.isFullscreen && mobile ? 48 : 0;
+    const platform = String(tg.platform || "");
+    const mobile = ["android", "ios", "ipados"].includes(platform);
+    const fallbackTop = tg.isFullscreen && mobile
+      ? (platform === "android" ? 32 : 48)
+      : 0;
     const top = Math.max(
       insetValue(safe, "top"),
       insetValue(content, "top"),
@@ -289,6 +299,24 @@
     root.setProperty("--app-safe-left", `${left}px`);
   }
 
+  function syncTelegramViewport() {
+    if (!document.documentElement) return;
+    const candidates = [
+      window.innerHeight,
+      window.visualViewport && window.visualViewport.height,
+      tg && tg.viewportHeight,
+      tg && tg.viewportStableHeight,
+    ].filter((value) => Number.isFinite(Number(value)) && Number(value) > 0);
+    if (candidates.length) {
+      const height = Math.floor(Math.min(...candidates.map(Number)));
+      document.documentElement.style.setProperty(
+        "--app-viewport-height",
+        `${height}px`
+      );
+    }
+    syncTelegramInsets();
+  }
+
   function requestImmersiveMode(reportFailure = false) {
     if (!inTelegram || !tg) return;
     try {
@@ -305,18 +333,21 @@
         result
           .then(() => {
             syncFullscreenClass();
-            window.setTimeout(syncTelegramInsets, 120);
+            window.setTimeout(syncTelegramViewport, 80);
+            window.setTimeout(syncTelegramViewport, 120);
+            window.setTimeout(syncTelegramViewport, 500);
           })
           .catch(() => {
             document.body.classList.remove("is-fullscreen");
             tg.expand();
-            syncTelegramInsets();
+            syncTelegramViewport();
             if (reportFailure) showToast("全屏切换失败，已保持当前显示模式");
           });
       }
     } catch (_) {
       document.body.classList.remove("is-fullscreen");
       tg.expand();
+      syncTelegramViewport();
       if (reportFailure) showToast("全屏切换失败，已保持当前显示模式");
     }
   }
