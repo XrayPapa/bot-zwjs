@@ -222,9 +222,9 @@
     try {
       tg.ready();
       tg.expand();
-      if (tg.setHeaderColor) tg.setHeaderColor("#0c0d0c");
-      if (tg.setBackgroundColor) tg.setBackgroundColor("#0c0d0c");
-      if (tg.setBottomBarColor) tg.setBottomBarColor("#11110f");
+      if (tg.setHeaderColor) tg.setHeaderColor("#050711");
+      if (tg.setBackgroundColor) tg.setBackgroundColor("#050711");
+      if (tg.setBottomBarColor) tg.setBottomBarColor("#03050d");
       tg.disableVerticalSwipes && tg.disableVerticalSwipes();
       if (tg.onEvent) {
         tg.onEvent("activated", () => {
@@ -2277,7 +2277,7 @@
           </div>
           <div class="rule-block">
             <h3>永恒者视觉特权</h3>
-            <p>PAT 玩家可以开启永恒者金线、专属印章和星辉动效。特权只改变视觉，不改变抽格概率、任务内容、特别许可数量或通关条件。</p>
+            <p>PAT 玩家可以开启永恒者星环、专属银印和星辉动效。特权只改变视觉，不改变抽格概率、任务内容、特别许可数量或通关条件。</p>
           </div>
           <div class="rule-block">
             <h3>安全边界</h3>
@@ -2305,7 +2305,7 @@
           <button class="menu-item" id="menuSound" type="button"><span><b>${state.sound ? "关闭操作音效" : "开启操作音效"}</b><small>只影响抽格、盖章和完成提示</small></span><span>${state.sound ? "开" : "关"}</span></button>
           ${
             playerProfile.verified && playerProfile.pat
-              ? `<button class="menu-item" id="menuPatEffects" type="button"><span><b>${state.patEffects ? "关闭永恒者视觉" : "开启永恒者视觉"}</b><small>金线、星辉和专属印章；不改变任务与概率</small></span><span>${state.patEffects ? "开" : "关"}</span></button>`
+              ? `<button class="menu-item" id="menuPatEffects" type="button"><span><b>${state.patEffects ? "关闭永恒者视觉" : "开启永恒者视觉"}</b><small>星环、星辉和专属银印；不改变任务与概率</small></span><span>${state.patEffects ? "开" : "关"}</span></button>`
               : ""
           }
           <button class="menu-item" id="menuEnd" type="button"><span><b>终止本局</b><small>不会施加惩罚，可保留已处理记录</small></span><span>×</span></button>
@@ -2476,7 +2476,7 @@
     ui.ritualLevel.textContent = `LV${playerProfile.lv}`;
     ui.ritualPat.textContent = isPat ? "PAT · 永恒者" : "普通玩家";
     ui.ritualMessage.textContent = isPat
-      ? "谢谢你曾经支持 XrayPapaGame。\n本次进入忏悔录，永恒者专属金印、星辉、金色救赎线与特别欢迎仪式已经开启。\n这些特权只改变视觉，不影响抽格概率、任务内容、特别许可或通关规则。"
+      ? "谢谢你曾经支持 XrayPapaGame。\n本次进入忏悔录，永恒者专属星环、银印、星辉救赎线与特别欢迎仪式已经开启。\n这些特权只改变视觉，不影响抽格概率、任务内容、特别许可或通关规则。"
       : "你正通过 Telegram XrayPapaGame_bot 的游戏入口进入。\n这款游戏由 XrayPapa 制作；身份、等级和 PAT 状态已由 Bot 票据完成核验。";
     ui.ritualEnterText.textContent = isPat
       ? "以永恒者身份进入"
