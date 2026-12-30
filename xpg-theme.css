@@ -1510,6 +1510,49 @@ body.is-fullscreen .app-shell {
   -webkit-overflow-scrolling: touch;
 }
 
+/* 选中格子后的任务卷宗：标题固定，正文和按钮始终在真实可视高度内滚动 */
+.sheet-layer {
+  top: 0;
+  bottom: auto;
+  height: var(--app-viewport-height, 100dvh);
+  padding:
+    calc(var(--app-safe-top, 0px) + 8px)
+    10px
+    calc(var(--app-safe-bottom, 0px) + 8px);
+  overflow: hidden;
+}
+
+.sheet {
+  display: flex;
+  min-height: 0;
+  max-height: 100%;
+  flex-direction: column;
+  margin: 0;
+  overflow: hidden;
+}
+
+.sheet-header {
+  flex: 0 0 auto;
+}
+
+.sheet-body {
+  min-height: 0;
+  max-height: none;
+  flex: 1 1 auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-bottom: max(22px, calc(var(--app-safe-bottom, 0px) + 16px));
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  scroll-padding-block: 16px 28px;
+  scrollbar-width: none;
+}
+
+.sheet-body::-webkit-scrollbar {
+  display: none;
+}
+
 .launch-ritual {
   overflow-x: hidden;
   overflow-y: auto;
