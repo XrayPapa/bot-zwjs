@@ -1490,6 +1490,49 @@ body.pat-effects-on .rhythm-target.is-hit {
   animation-name: xpgRhythmHit;
 }
 
+/* 棋盘页：高屏一页显示，矮屏缩小棋盘并提供纵向滚动兜底 */
+.game-screen:not([hidden]) {
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-bottom: 8px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.game-screen:not([hidden])::-webkit-scrollbar {
+  display: none;
+}
+
+.game-screen .board-card {
+  min-height: min-content;
+  flex: 1 0 auto;
+}
+
+.game-screen .board-wrap,
+body.is-fullscreen .game-screen .board-wrap {
+  width: min(100%, clamp(180px, calc(100dvh - 400px), 420px));
+  max-width: 100%;
+  flex: 0 0 auto;
+  margin: auto;
+}
+
+.game-screen .game-controls {
+  position: relative;
+  z-index: 3;
+}
+
+@media (max-height: 620px) {
+  body.is-fullscreen .game-screen .board-wrap,
+  .game-screen .board-wrap {
+    width: min(100%, clamp(176px, calc(100dvh - 392px), 260px));
+  }
+
+  .game-screen:not([hidden]) {
+    padding-bottom: 6px;
+  }
+}
+
 /* 局部动效 */
 @keyframes xpgPatBorder {
   0%, 100% {
